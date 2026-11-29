@@ -169,7 +169,33 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Postgres backups RELEASED, 2026-11-29 *(clock)*
+## Current state — Dependabot minor bumps, 2026-11-29 *(clock)*
+
+🔧 **Built, unreleased** (owner: "lets do the dependabot minor bumps"). 21 of the 26 open PRs, applied on `develop`
+per manifest instead of merging the PRs (they target `main` and conflict on lockfiles; Dependabot closes them once
+`main` has the versions). Commits in replay order: `7fdb6ea` api (asyncpg 0.32.0, alembic 1.20.1,
+pydantic-settings 2.16.3, python-multipart 0.0.34, clerk-backend-api 7.1.1); `e82c60a` llm-worker (temporalio
+1.36.1, pydantic 2.14.4, openai 3.57.0 — miniopy-async already 1.23.6); `0ed51c9` playwright-worker (temporalio
+1.36.1, pydantic 2.14.4, pydantic-settings 2.16.3, pytest 9.2.0, pytest-asyncio 1.5.0); `96ab9c0` delivery-worker
+(asyncpg 0.32.0, cap raised to `<0.33`); `bdadc38` http-worker (minio-go 7.4.1, x/net 0.63.0, temporal sdk 1.51.0);
+`14f402d` frontend (react-router-dom 7.18.7, autoprefixer 10.7.1).
+- **Checks:** API 1621 (replay incl.), `alembic check` = the standing dedup false positive only, contracts 261;
+  llm-worker 286; playwright 236; delivery 255 + the TLS Postgres tests (16) + a probe: on asyncpg 0.32 the pinned-IP
+  connect still verifies the name (right name connects, `evil.example.com` refused) — what the cap guards; Go
+  build/vet/tests + the minio-go integration tests against compose MinIO + golangci-lint; SPA build; on compose with
+  the rebuilt workers `scripts.egress_gate` PASS on both engines and `scripts.pipeline_gate` GATE PASSED.
+- **Pre-existing, not from the bump:** a SQLAlchemy "expected to delete 1 row(s); 0 were matched" warning from
+  `test_quota.py::test_admin_hard_delete_decrements_storage_quota` — same on the old lock (asyncpg 0.31).
+- **Left open (majors / breaking):** #3 typescript 5→7, #15 react-dom 18→19 (would leave `react` on 18), #25
+  anthropic 1→2, #27 mcp 1→2 (pinned `<2`, breaks `server.py`), **#35 monaco-editor 0.55→0.58** — 0.58 adds an
+  `exports` map, so `src/lib/monaco.ts`'s `monaco-editor/esm/vs/…?worker` imports no longer resolve (new subpaths
+  `monaco-editor/editor/editor.worker`, `monaco-editor/language/json/json.worker`); needs a browser check of the
+  editor. The api's own temporalio stays 1.33 (no PR yet — Dependabot's 5-open-PR limit per manifest).
+- 📋 **Release (the owner's):** `develop` → `main`: **api, http-worker, playwright-worker, llm-worker,
+  delivery-worker images** (CI: replay → api), no migration, no infra change. Check: one http and one playwright job
+  complete; a pipeline with an LLM block completes; Dependabot closes the 21 PRs within a day. Rollback: re-tag.
+
+## Previous state — Postgres backups RELEASED, 2026-11-29 *(clock)*
 
 🚀 **RELEASED 2026-11-29** — `main` `38efb59..0a55f01` (backup image only), infra `19e68bb`, `d809643`, `635a90f`, `74e0da1` (+ `bae87a5`, README only, unpushed). First production backup `20261129T074842Z` (14.4 MB); **restore drill passed** — all three dumps restore, Alembic head `7d79370b821e` and every app count equal to prod, Temporal executions 8829 vs prod 8828 (retention after the stamp). Nightly from 02:30 UTC. Deployed code is `0a55f01`.
 
