@@ -171,7 +171,12 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ## Current state — email limits fixed (P.2's known limits), 2026-11-28 *(clock)*
 
-🔧 **All three of Release P's known email limits fixed — local, unreleased, NOT pushed** (owner: "lets do limits on
+🚀 **RELEASED 2026-11-28** — `main` `1290a6a..38efb59`, api + http-worker + delivery-worker images. **Deployed code
+is `38efb59`.** Owner verified: (1) an http job on `https://abehiroshi.la.coocan.jp/top.htm` (Shift_JIS by `<meta>`
+only) reads cleanly; (2) fetch → bucket → email: the message lists the bucket delivery. The deferred-recipient retry
+is covered by the compose gate only (needs a server deferring one recipient). Check job and pipeline deleted.
+
+**Build record:** all three of Release P's known email limits fixed (owner: "lets do limits on
 email"; owner's calls: retry deferred recipients only; fix the charset in the http engine, not the email; add the
 deliveries list). `develop` is ahead of `origin/develop`; the owner pushes `develop` and `main` next session.
 - Commits in replay order: `6adc4b5` the Email block's body lists what the bucket/postgres blocks before it
@@ -200,7 +205,7 @@ deliveries list). `develop` is ahead of `origin/develop`; the owner pushes `deve
   fetch → bucket → email: the email lists the bucket delivery under *Delivered before this message*; (3) optional,
   needs a server that defers one recipient: the block note / a second message to that recipient only.
   Rollback: re-tag the three images; a run mid-retry under the patch replays only on code that knows it.
-- **Next session:** push + release the above; then Postgres backups, the deferred code reviews (C.4–C.7 first);
+- **Next session:** Postgres backups, the deferred code reviews (C.4–C.7 first);
   close BUG-018 once BUG-033 has run clean.
 
 ## Previous state — Chrome pinned (BUG-034 follow-up), 2026-11-27 *(clock)*
