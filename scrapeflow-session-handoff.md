@@ -233,7 +233,7 @@ off the cluster, with the owner).
   the tofu dir against the real CRDs. **Release:** (1) owner signs up + read-write API key → Secret
   `scrapeflow-alerts-tofu`; (2) `develop` + `main` (backup image only); (3) CronJob tag, infra push; (4) verify +
   the runbook's email test. ⚠️ While one thing stays broken, an unrelated success re-arms the Flux check — two emails.
-- **Next session:** the deferred code reviews (C.4–C.7 first); close BUG-018 once BUG-033 has run clean.
+- **Next session:** BUG-018 closed 2026-11-29 (owner). Remaining: Dependabot PRs, MinIO backups, the engine comparison's open gaps; the code review (C.4–P) is deferred by the owner.
 
 ## Previous state — email limits fixed (P.2's known limits), 2026-11-28 *(clock)*
 
