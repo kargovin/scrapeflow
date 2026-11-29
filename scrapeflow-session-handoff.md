@@ -218,6 +218,20 @@ off the cluster, with the owner).
   hand; (6) the restore drill. Rollback: delete the CronJob; the Cloudflare side stays (`destroyResourcesOnDeletion: false`).
 - **Owner housekeeping:** push infra `bae87a5`; `kubectl -n scrapeflow delete job backup-manual`; check the first
   nightly run (`kubectl -n scrapeflow get jobs | grep postgres-backup`) and the R2 listing after 02:30 UTC.
+- **🔧 Alerts built 2026-11-29 (unreleased; owner's calls: Healthchecks.io + Flux alerts, delivered by email).**
+  `8aa2b55` — `backup.sh` pings `HEALTHCHECK_URL` `/start`, then `/<exit code>` with the log's last 10 KB (curl kept
+  in the image; an unreachable URL logs and never fails the backup). Infra `aa6d429` — `terraform/scrapeflow-alerts/`
+  (healthchecksio 2.3.0 + kubernetes 3.6.0): check `scrapeflow-postgres-backup` (cron `30 2 * * *` UTC, grace 2 h)
+  and `scrapeflow-flux` (365 d timeout), both to the account's email channel; the module writes Secrets
+  `scrapeflow-backup-healthcheck`, `flux-alert-fail`, `flux-alert-ok` through the runner's SA; Flux `Provider`s +
+  `Alert`s `flux-errors` (→ `/fail`) and `flux-recovered` (success messages → re-arm); `scrapeflow-tofu` gets
+  `wait: true` so a failed `Terraform` apply is a Kustomization error event (Flux Alerts can't watch `Terraform`);
+  CronJob `HEALTHCHECK_URL` (optional). **Checks:** stub receiver — success pings `/start` + `/0` with the log,
+  a wrong DB password pings `/1` with the `pg_dump` error, no URL pings nothing, an unreachable URL still exits 0;
+  shellcheck; `tofu validate`/`fmt`/offline `test` with both providers mocked (2 mutations caught); server dry-run of
+  the tofu dir against the real CRDs. **Release:** (1) owner signs up + read-write API key → Secret
+  `scrapeflow-alerts-tofu`; (2) `develop` + `main` (backup image only); (3) CronJob tag, infra push; (4) verify +
+  the runbook's email test. ⚠️ While one thing stays broken, an unrelated success re-arms the Flux check — two emails.
 - **Next session:** the deferred code reviews (C.4–C.7 first); close BUG-018 once BUG-033 has run clean.
 
 ## Previous state — email limits fixed (P.2's known limits), 2026-11-28 *(clock)*
