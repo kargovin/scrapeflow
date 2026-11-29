@@ -581,7 +581,7 @@ latent rather than realised.
 
 **Severity:** Medium (contained DoS vector — but the coverage gap behind it is the larger problem)
 **Discovered:** 2026-08-05, from a push-time Dependabot banner
-**Status:** Open — **deferred behind BUG-005 and the Temporal migration** (owner's call, recorded
+**Status:** ✅ **FIXED, RELEASED 2026-11-26** (`683ff6e`, `main` `2ae9801..ef97bfe`) — see the first block below. *Was:* Open — **deferred behind BUG-005 and the Temporal migration** (owner's call, recorded
 in `phase4-backlog.md` §4)
 **✅ FIXED (`683ff6e`), RELEASED 2026-11-26 (`main` `2ae9801..ef97bfe`); 104 alerts → 3, the 3 closed by the playwright noble image (`59f439a`):** `dependabot.yml` lists `mcp/` too — all seven
 manifests in the repo (`coordinator/` is deleted) are scanned, each with a lock its image installs from (BUG-013). The
