@@ -218,7 +218,8 @@ off the cluster, with the owner).
   hand; (6) the restore drill. Rollback: delete the CronJob; the Cloudflare side stays (`destroyResourcesOnDeletion: false`).
 - **Owner housekeeping:** push infra `bae87a5`; `kubectl -n scrapeflow delete job backup-manual`; check the first
   nightly run (`kubectl -n scrapeflow get jobs | grep postgres-backup`) and the R2 listing after 02:30 UTC.
-- **🔧 Alerts built 2026-11-29 (unreleased; owner's calls: Healthchecks.io + Flux alerts, delivered by email).**
+- **🚀 Alerts released 2026-11-29** — `main` `0a55f01..3dc7c78` (backup image; Flux image automation bumped the CronJob tag itself, `6e86973`), infra `c8f5112` + `277cc1d`. First apply failed: a new Healthchecks project has **no email integration** (only the signup's first project gets one; the API cannot create one) — owner added it; `277cc1d` turns the provider's "Null value found in list" into a postcondition naming the fix. Live: both checks on the project's email channel, three Secrets written, `scrapeflow-tofu` Ready with `wait: true`; `scrapeflow-flux` went **up** from a real Flux success event. Owner to run: the runbook's email test, then one manual backup (the backup check goes new → up).
+  Build record (owner's calls: Healthchecks.io + Flux alerts, delivered by email):
   `8aa2b55` — `backup.sh` pings `HEALTHCHECK_URL` `/start`, then `/<exit code>` with the log's last 10 KB (curl kept
   in the image; an unreachable URL logs and never fails the backup). Infra `aa6d429` — `terraform/scrapeflow-alerts/`
   (healthchecksio 2.3.0 + kubernetes 3.6.0): check `scrapeflow-postgres-backup` (cron `30 2 * * *` UTC, grace 2 h)
