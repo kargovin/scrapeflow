@@ -169,7 +169,41 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — email limits fixed (P.2's known limits), 2026-11-28 *(clock)*
+## Current state — Postgres backups built, 2026-11-29 *(clock)*
+
+🔧 **Built, unreleased.** Deployed code is still `38efb59`. Owner's calls (asked first): **Cloudflare R2**, a
+**nightly `pg_dump`** CronJob, **both Postgres instances in one job**, **age encryption** (the private key stays
+off the cluster, with the owner).
+- Commits in replay order: `aca3352` the `backup/` image (`postgres:16.14-trixie` + age v1.3.2 + rclone v1.76.0,
+  both pinned by SHA-256 like Chrome; `backup.sh` dumps `temporal`, `temporal_visibility`, then the app DB
+  (`--format=custom`), each through `age -r`, uploads `<bucket>/<YYYYMMDDTHHMMSSZ>/` with `SHA256SUMS` last;
+  `fetch.sh <stamp|latest> <dir>` checks and decrypts) + compose service `backup` (profile `backup`, MinIO bucket
+  `scrapeflow-backups` as the R2 stand-in); `44275e0` CI builds `scrapeflow-backup`; infra `00464df` (local,
+  unpushed) — CronJob `scrapeflow-postgres-backup` 02:30 UTC (read-only root, uid 999, `/work` emptyDir), its
+  NetworkPolicy (DNS, both Postgres pods, public IPv4 :443), image repo + policy, README → *Postgres backups*
+  (setup, first manual run, fetch, a restore drill, the production restore).
+- **Checks (compose):** backup → fetch → restore into fresh `postgres:16` containers: the app DB's 23 tables
+  equal live row for row; Temporal differs only by the `webhook-sweep` tick after the dump; a Temporal server on
+  the restored DB lists the same 2761 executions and 1 Schedule, and the Schedule fires. `latest` skips a stamp
+  with no `SHA256SUMS`; a stamp without it, or with a changed file, is refused; a failed upload exits 1; a
+  wrong age/rclone hash fails the build; runs with a read-only root; the runbook's production restore commands
+  (drop/create/restore over a populated DB with open connections) tested against `postgres:16` containers;
+  shellcheck clean; `kubectl apply --dry-run=server` + `kustomize` clean. **Not tested: R2 itself** (no bucket
+  yet; `cf` not signed in here) and the NetworkPolicy against R2.
+- ⚠️ **Temporal before app** — a workflow starts after its row commits, so the pair never holds a workflow
+  without its row. Restore both from one stamp, never one alone.
+- **Known limits:** MinIO isn't backed up (after a restore run the ledger reconcile; after a node loss, rows for
+  lost objects stay); nothing alerts on a failed night; RPO 24 h.
+- 📋 **Release (the owner's):** (1) README steps 1–4: age key on your machine, `cf r2 buckets create-by-name
+  scrapeflow-backups` + the lifecycle rule, a bucket-scoped Object Read & Write token, the
+  `scrapeflow-backup-credentials` Secret; (2) push `develop`, then `main` (CI builds only `scrapeflow-backup` —
+  no api/worker image changes, no migration); (3) set the infra CronJob's image tag to that build's tag, push
+  infra `00464df`; (4) run the first backup by hand (README), then the restore drill against it.
+  Rollback: delete the CronJob (nothing else depends on it).
+- **Next session:** the release above, then the deferred code reviews (C.4–C.7 first); close BUG-018 once
+  BUG-033 has run clean.
+
+## Previous state — email limits fixed (P.2's known limits), 2026-11-28 *(clock)*
 
 🚀 **RELEASED 2026-11-28** — `main` `1290a6a..38efb59`, api + http-worker + delivery-worker images. **Deployed code
 is `38efb59`.** Owner verified: (1) an http job on `https://abehiroshi.la.coocan.jp/top.htm` (Shift_JIS by `<meta>`
