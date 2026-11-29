@@ -207,6 +207,7 @@ off the cluster, with the owner).
   mutations each fail it; the `Terraform` object validates against the v1alpha2 CRD schema (a misspelled field
   is caught); kustomize + server dry-run clean. **Not tested: a real apply** (needs the bootstrap token).
   ⚠️ State is a Secret on the node it protects — after a node loss, import the bucket once (README).
+- **Progress 2026-11-29:** ✅ (1)–(4) done. `main` `38efb59..0a55f01` (CI built only `scrapeflow-backup`, tag `main-1795937879-0a55f01…`); infra rebased over Flux's commits and pushed — `19e68bb` (CronJob, NetworkPolicy, image policy, runbook), `d809643` (tofu-controller + module + `Terraform` object), `635a90f` (image tag), `74e0da1` (fix: the chart wants `allowedNamespaces`/`namespacedRoleBindings` under `runner.serviceAccount` — values aren't schema-checked, so no dry-run caught it; the runner had no service account). First apply: Ready, *Outputs written* (6 keys), state Secret present; from a non-node machine the reader lists the bucket and gets 403 writing, the writer gets 403. Next: (5) the first backup by hand, (6) the restore drill.
 - 📋 **Release (the owner's), one step at a time:** ✅ (1) age key made (`~/keys/scrapeflow-backup.agekey`;
   public key in the `Terraform` object); (2) the **bootstrap Cloudflare token** (R2 Storage Edit + Account API
   Tokens Edit, node IP only) → Secret `scrapeflow-backup-tofu` (README); (3) push `develop`, then `main` (CI
