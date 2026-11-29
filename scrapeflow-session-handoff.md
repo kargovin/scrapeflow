@@ -169,9 +169,11 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Postgres backups built, 2026-11-29 *(clock)*
+## Current state — Postgres backups RELEASED, 2026-11-29 *(clock)*
 
-🔧 **Built, unreleased.** Deployed code is still `38efb59`. Owner's calls (asked first): **Cloudflare R2**, a
+🚀 **RELEASED 2026-11-29** — `main` `38efb59..0a55f01` (backup image only), infra `19e68bb`, `d809643`, `635a90f`, `74e0da1` (+ `bae87a5`, README only, unpushed). First production backup `20261129T074842Z` (14.4 MB); **restore drill passed** — all three dumps restore, Alembic head `7d79370b821e` and every app count equal to prod, Temporal executions 8829 vs prod 8828 (retention after the stamp). Nightly from 02:30 UTC. Deployed code is `0a55f01`.
+
+**Build record:** Owner's calls (asked first): **Cloudflare R2**, a
 **nightly `pg_dump`** CronJob, **both Postgres instances in one job**, **age encryption** (the private key stays
 off the cluster, with the owner).
 - Commits in replay order: `aca3352` the `backup/` image (`postgres:16.14-trixie` + age v1.3.2 + rclone v1.76.0,
@@ -207,15 +209,16 @@ off the cluster, with the owner).
   mutations each fail it; the `Terraform` object validates against the v1alpha2 CRD schema (a misspelled field
   is caught); kustomize + server dry-run clean. **Not tested: a real apply** (needs the bootstrap token).
   ⚠️ State is a Secret on the node it protects — after a node loss, import the bucket once (README).
-- **Progress 2026-11-29:** ✅ (1)–(4) done. `main` `38efb59..0a55f01` (CI built only `scrapeflow-backup`, tag `main-1795937879-0a55f01…`); infra rebased over Flux's commits and pushed — `19e68bb` (CronJob, NetworkPolicy, image policy, runbook), `d809643` (tofu-controller + module + `Terraform` object), `635a90f` (image tag), `74e0da1` (fix: the chart wants `allowedNamespaces`/`namespacedRoleBindings` under `runner.serviceAccount` — values aren't schema-checked, so no dry-run caught it; the runner had no service account). First apply: Ready, *Outputs written* (6 keys), state Secret present; from a non-node machine the reader lists the bucket and gets 403 writing, the writer gets 403. Next: (5) the first backup by hand, (6) the restore drill.
+- **Progress 2026-11-29:** ✅ (1)–(4) done. `main` `38efb59..0a55f01` (CI built only `scrapeflow-backup`, tag `main-1795937879-0a55f01…`); infra rebased over Flux's commits and pushed — `19e68bb` (CronJob, NetworkPolicy, image policy, runbook), `d809643` (tofu-controller + module + `Terraform` object), `635a90f` (image tag), `74e0da1` (fix: the chart wants `allowedNamespaces`/`namespacedRoleBindings` under `runner.serviceAccount` — values aren't schema-checked, so no dry-run caught it; the runner had no service account). First apply: Ready, *Outputs written* (6 keys), state Secret present; from a non-node machine the reader lists the bucket and gets 403 writing, the writer gets 403. ✅ (5) first backup by hand (owner): three dumps, `0 differences found`, uploaded. ✅ (6) restore drill (owner, a script fetching with the reader token as the key's owner — `--user $(id -u):$(id -g)`, `TMPDIR=/work/out`; the first try failed: the image's uid 999 cannot read a mode-600 key, fixed in the README `bae87a5`).
 - 📋 **Release (the owner's), one step at a time:** ✅ (1) age key made (`~/keys/scrapeflow-backup.agekey`;
   public key in the `Terraform` object); (2) the **bootstrap Cloudflare token** (R2 Storage Edit + Account API
   Tokens Edit, node IP only) → Secret `scrapeflow-backup-tofu` (README); (3) push `develop`, then `main` (CI
   builds only `scrapeflow-backup`); (4) set the CronJob's image tag to that build, push infra (`00464df`,
   `0f62673`) → tofu-controller installs, the `Terraform` object applies, the Secret appears; (5) first backup by
   hand; (6) the restore drill. Rollback: delete the CronJob; the Cloudflare side stays (`destroyResourcesOnDeletion: false`).
-- **Next session:** the release above, then the deferred code reviews (C.4–C.7 first); close BUG-018 once
-  BUG-033 has run clean.
+- **Owner housekeeping:** push infra `bae87a5`; `kubectl -n scrapeflow delete job backup-manual`; check the first
+  nightly run (`kubectl -n scrapeflow get jobs | grep postgres-backup`) and the R2 listing after 02:30 UTC.
+- **Next session:** the deferred code reviews (C.4–C.7 first); close BUG-018 once BUG-033 has run clean.
 
 ## Previous state — email limits fixed (P.2's known limits), 2026-11-28 *(clock)*
 
