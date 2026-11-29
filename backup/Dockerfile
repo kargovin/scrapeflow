@@ -1,4 +1,5 @@
-# Nightly Postgres backup: pg_dump → age → rclone (S3-compatible; Cloudflare R2 in production).
+# Nightly Postgres backup: pg_dump → age → rclone (S3-compatible; Cloudflare R2 in production);
+# curl stays for the Healthchecks ping.
 # pg_dump's major must be >= the servers' (both run postgres:16).
 FROM postgres:16.14-trixie
 
@@ -20,8 +21,6 @@ RUN set -eux; \
     echo "${RCLONE_SHA256}  rclone.deb" | sha256sum -c -; \
     dpkg -i rclone.deb; \
     rm -rf /tmp/age /tmp/age.tar.gz /tmp/rclone.deb; \
-    apt-get purge -y curl; \
-    apt-get autoremove -y; \
     rm -rf /var/lib/apt/lists/*; \
     age --version; rclone version | head -1; pg_dump --version
 

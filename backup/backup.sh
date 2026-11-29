@@ -12,9 +12,25 @@ set -euo pipefail
 
 log() { printf '%s backup %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
+# HEALTHCHECK_URL (optional): a Healthchecks ping URL — /start now, /<exit code> at the end with the log's tail.
+ping() {
+  [[ -n ${HEALTHCHECK_URL:-} ]] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null --data-binary "@${2:-/dev/null}" "$HEALTHCHECK_URL/$1" \
+    || log "healthcheck ping /$1 failed"
+}
+
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 work=$(mktemp -d "${TMPDIR:-/work}/backup.XXXXXX")
-trap 'rm -rf "$work"' EXIT
+runlog=$(mktemp "${TMPDIR:-/work}/backup-log.XXXXXX")
+exec 2> >(tee -a "$runlog" >&2)
+finish() {
+  local rc=$?
+  ping "$rc" <(tail -c 10000 "$runlog")
+  rm -rf "$work" "$runlog"
+  exit "$rc"
+}
+trap finish EXIT
+ping start
 
 dump() {
   local name=$1 host=$2 user=$3 password=$4 db=$5 out
