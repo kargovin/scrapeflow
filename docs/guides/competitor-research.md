@@ -376,6 +376,13 @@ GET    /team/queue-status
 > pipeline is finished.** Items in §A are real bugs on v1 and may be filed to `open-bugs.md` before
 > then, but no fix is scheduled.
 > Speed is out of scope by design (Rust vs Python); everything below is logic, not performance.
+>
+> **Re-checked 2026-11-29 against the code — owner's call: the open items wait until after Phase 4.**
+> §A: A1 ✅ fixed (egress proxy, BUG-010) · A5 ✅ dissolved (`core/diff.py` deleted) · **open:** A2 (robots
+> prefix-only matching, `robots.go:166`, `robots.py:102`) · A3 (no wall detection on the `http` engine) · A4 (no
+> content-type check) · A6 half (prompt unfenced, `llm.py:42`; job-lane output is a bare `json.loads`, `llm.py:240`)
+> · A7 half (charset fixed 2026-11-28; the 10 MB cut is still silent, `fetcher.go:118`). Suggested order:
+> A3 + A4, then A7, A6, A2. §C: the per-host limiter shipped (E.8/E.9); lanes decided "not yet" (E.0).
 
 ### Framing
 
