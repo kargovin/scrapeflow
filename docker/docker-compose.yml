@@ -180,6 +180,36 @@ services:
     entrypoint: ['/bin/sh']
     command: /scripts/create-users.sh
 
+  # The nightly Postgres backup (backup/), against MinIO's `scrapeflow-backups` bucket instead of R2.
+  # `docker compose --profile backup run --rm backup` takes one; `… run --rm backup fetch.sh latest
+  # /work/out` fetches it (mount the age identity, set AGE_IDENTITY_FILE). Create the bucket first.
+  backup:
+    build:
+      context: ../backup
+    profiles: [backup]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal-postgres:
+        condition: service_healthy
+    environment:
+      APP_PGHOST: postgres
+      APP_PGUSER: ${POSTGRES_USER:-scrapeflow}
+      APP_PGPASSWORD: ${POSTGRES_PASSWORD:-scrapeflow}
+      APP_PGDATABASE: ${POSTGRES_DB:-scrapeflow}
+      TEMPORAL_PGHOST: temporal-postgres
+      TEMPORAL_PGUSER: ${TEMPORAL_POSTGRES_USER:-temporal}
+      TEMPORAL_PGPASSWORD: ${TEMPORAL_POSTGRES_PASSWORD:-temporal}
+      AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      AGE_IDENTITY_FILE: ${BACKUP_AGE_IDENTITY_FILE:-}
+      BACKUP_REMOTE: backup:scrapeflow-backups
+      RCLONE_CONFIG_BACKUP_TYPE: s3
+      RCLONE_CONFIG_BACKUP_PROVIDER: Minio
+      RCLONE_CONFIG_BACKUP_ENDPOINT: http://minio:9000
+      RCLONE_CONFIG_BACKUP_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-scrapeflow}
+      RCLONE_CONFIG_BACKUP_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-scrapeflow_secret}
+      RCLONE_CONFIG_BACKUP_NO_CHECK_BUCKET: 'true'
+
   # ── API ─────────────────────────────────────────────────────────────────────
 
   api:
