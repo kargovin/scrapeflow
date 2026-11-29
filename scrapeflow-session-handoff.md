@@ -194,12 +194,25 @@ off the cluster, with the owner).
   without its row. Restore both from one stamp, never one alone.
 - **Known limits:** MinIO isn't backed up (after a restore run the ledger reconcile; after a node loss, rows for
   lost objects stay); nothing alerts on a failed night; RPO 24 h.
-- 📋 **Release (the owner's):** (1) README steps 1–4: age key on your machine, `cf r2 buckets create-by-name
-  scrapeflow-backups` + the lifecycle rule, a bucket-scoped Object Read & Write token, the
-  `scrapeflow-backup-credentials` Secret; (2) push `develop`, then `main` (CI builds only `scrapeflow-backup` —
-  no api/worker image changes, no migration); (3) set the infra CronJob's image tag to that build's tag, push
-  infra `00464df`; (4) run the first backup by hand (README), then the restore drill against it.
-  Rollback: delete the CronJob (nothing else depends on it).
+- **Step 2 became GitOps (owner: "it should be done by gitops through terraform or such"; owner's calls:
+  tofu-controller in Flux, OpenTofu owns bucket + lifecycle + tokens + the Secret).** Infra `0f62673`:
+  `terraform/scrapeflow-backups/` (Cloudflare provider 5.29.0, locked) — bucket (`apac`), 30-day lifecycle, a
+  writer token (Bucket Item Write, **only from the node's IP**) and a reader token (Bucket Item Read, anywhere —
+  for fetching; useless without the age key); outputs → Secret `scrapeflow-backup-credentials` (same keys the
+  CronJob reads, plus `r2-reader-*`). tofu-controller 0.17.0 HelmRelease in `infrastructure/`
+  (`allowCrossNamespaceRefs`, runners in `scrapeflow`, namespaced role bindings); the `Terraform` object sits in
+  its own Flux Kustomization `scrapeflow-tofu` (`dependsOn: infrastructure`) so an unknown CRD can't fail
+  flux-system's apply. **Checks:** `tofu validate`/`fmt`; an offline `tofu test` with a mocked provider (token
+  scope string, IP condition, id + SHA-256 keys, 30 days, age-key validation) — scope-to-all-buckets and no-SHA
+  mutations each fail it; the `Terraform` object validates against the v1alpha2 CRD schema (a misspelled field
+  is caught); kustomize + server dry-run clean. **Not tested: a real apply** (needs the bootstrap token).
+  ⚠️ State is a Secret on the node it protects — after a node loss, import the bucket once (README).
+- 📋 **Release (the owner's), one step at a time:** ✅ (1) age key made (`~/keys/scrapeflow-backup.agekey`;
+  public key in the `Terraform` object); (2) the **bootstrap Cloudflare token** (R2 Storage Edit + Account API
+  Tokens Edit, node IP only) → Secret `scrapeflow-backup-tofu` (README); (3) push `develop`, then `main` (CI
+  builds only `scrapeflow-backup`); (4) set the CronJob's image tag to that build, push infra (`00464df`,
+  `0f62673`) → tofu-controller installs, the `Terraform` object applies, the Secret appears; (5) first backup by
+  hand; (6) the restore drill. Rollback: delete the CronJob; the Cloudflare side stays (`destroyResourcesOnDeletion: false`).
 - **Next session:** the release above, then the deferred code reviews (C.4–C.7 first); close BUG-018 once
   BUG-033 has run clean.
 
