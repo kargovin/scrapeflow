@@ -2858,8 +2858,7 @@ rotation runbook). Two things only recorded here:
   **new `sub` IDs**, so `users` rows keyed on the dev `clerk_id` would have been orphaned. The
   Fernet keys (`llm-key-encryption-key`, `credentials-encryption-key`) were **not** rotated, which
   is why encrypted-at-rest data survived.
-- **Loose end**: GitHub OAuth custom credentials are still unconfigured. Only needed if GitHub
-  sign-in is offered; Google is done.
+- ~~**Loose end**: GitHub OAuth custom credentials unconfigured.~~ **Done** — GitHub sign-in works in production (owner confirmed 2026-11-29; configured at an unrecorded date).
 
 **Q5 / Q6 / Q7 are closed in code and production**; Q8 is closed as do-not-fix (the code holding
 it is deleted by the migration). Status blocks and the reusable NATS consumer-recreate procedure
