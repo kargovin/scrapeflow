@@ -3,36 +3,36 @@ name = "llm-worker"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "miniopy-async>=1.21.0",
+    "miniopy-async>=1.23.6",
     # aiohttp is miniopy-async's HTTP backend; declared explicitly because
     # worker/errors.py matches its connection-error types (UF-003 3a).
-    "aiohttp>=3.9.0",
+    "aiohttp>=3.14.5",
     # httpx is imported directly by worker/llm.py (the ensure_ready warm-up probe)
     # and worker/errors.py (which matches httpx.TransportError). It used to arrive
     # transitively via the provider SDKs and was never declared; when those SDKs
     # moved to httpx2 on a major bump, a routine rebuild produced an image with no
     # httpx at all and the worker crash-looped on import. Declare what you import.
-    "httpx>=0.27.0",
-    "pydantic>=2.0.0",
-    "pydantic-settings>=2.3.0",
-    "cryptography>=42.0.0",
+    "httpx>=0.28.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.15.0",
+    "cryptography>=50.0.1",
     # Capped below the next major: errors.py matches these SDKs' exception class
     # names, and a rename falls through classify() to TERMINAL without an error.
     # Raise a cap by hand and re-check errors.py.
     "anthropic>=2.14.0,<3",
     "openai>=3.60.0,<4",
-    "structlog>=24.0.0",
-    "temporalio>=1.33.0",
+    "structlog>=26.1.0",
+    "temporalio>=1.36.1",
     # Clean and Validate (worker/content.py).
-    "markdownify>=0.12.0",
-    "beautifulsoup4>=4.12.0",
-    "jsonschema>=4.23.0",
+    "markdownify>=1.2.3",
+    "beautifulsoup4>=4.15.0",
+    "jsonschema>=4.26.0",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
 ]
 
 [tool.pytest.ini_options]
