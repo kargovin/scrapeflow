@@ -67,6 +67,7 @@ async def test_scrape_url_polls_until_completed():
 
 async def test_scrape_url_truncates_large_content():
     """scrape_url must truncate content over mcp_max_content_bytes and add a notice."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
             return httpx.Response(201, json=_JOB_PENDING)
@@ -86,12 +87,15 @@ async def test_scrape_url_truncates_large_content():
 
 async def test_scrape_url_no_wait_returns_job_id_immediately():
     """scrape_url with wait_for_result=False must return before polling starts."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
             return httpx.Response(201, json=_JOB_PENDING)
         return httpx.Response(404)  # should never be reached
 
-    result = await scrape_url(Api(mock_client(_handler)), "https://example.com", wait_for_result=False)
+    result = await scrape_url(
+        Api(mock_client(_handler)), "https://example.com", wait_for_result=False
+    )
 
     assert result["job_id"] == JOB_ID
     assert "content" not in result
@@ -118,6 +122,7 @@ async def test_scrape_url_returns_timeout_when_never_completes(monkeypatch):
 
 async def test_scrape_url_failed_job():
     """scrape_url must return status=failed and the error field when a job fails."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
             return httpx.Response(201, json=_JOB_PENDING)
@@ -131,6 +136,7 @@ async def test_scrape_url_failed_job():
 
 async def test_scrape_url_job_creation_failure():
     """scrape_url must raise with the API's detail when POST /jobs fails."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(400, json={"detail": "URL resolves to a private address: 10.0.0.1"})
 
@@ -149,6 +155,7 @@ async def test_scrape_url_job_creation_failure():
 
 async def test_get_result_truncates_and_adds_notice():
     """get_result must truncate content >mcp_max_content_bytes and include a notice."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=_RESULT)
 
@@ -174,6 +181,7 @@ async def test_get_result_no_truncation_when_content_fits():
 
 async def test_get_result_not_found():
     """get_result must raise on 404."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"detail": "Job not found"})
 
@@ -188,6 +196,7 @@ async def test_get_result_not_found():
 
 async def test_get_job_status_returns_key_fields():
     """get_job_status must return the expected status fields."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=_JOB_DONE)
 
@@ -201,6 +210,7 @@ async def test_get_job_status_returns_key_fields():
 
 async def test_get_job_status_not_found():
     """get_job_status must raise on 404."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"detail": "Job not found"})
 
@@ -246,6 +256,7 @@ async def test_list_jobs_passes_limit_and_offset():
 
 async def test_list_jobs_api_error():
     """list_jobs must raise on API failure, also when the body is not JSON."""
+
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(500, text="Internal Server Error")
 

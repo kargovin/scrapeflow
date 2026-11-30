@@ -61,5 +61,10 @@ def paging(default_limit: int = 20) -> dict[str, Any]:
             "default": default_limit,
             "description": "Max results to return.",
         },
-        "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Pagination offset."},
+        "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Pagination offset.",
+        },
     }

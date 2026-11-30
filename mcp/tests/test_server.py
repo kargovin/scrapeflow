@@ -10,6 +10,9 @@ from pathlib import Path
 
 import pytest
 
+import tools  # noqa: F401
+from tools.registry import TOOLS
+
 SERVER = Path(__file__).resolve().parent.parent / "server.py"
 
 INIT = [
@@ -103,9 +106,10 @@ def test_handshake_and_tool_list():
 
     assert by_id[1]["result"]["serverInfo"]["name"] == "scrapeflow"
     assert "tools" in by_id[1]["result"]["capabilities"]
-    tools = {t["name"]: t for t in by_id[2]["result"]["tools"]}
-    assert set(tools) == {"scrape_url", "get_result", "get_job_status", "list_jobs"}
-    assert tools["scrape_url"]["inputSchema"]["required"] == ["url"]
+    listed = {t["name"]: t for t in by_id[2]["result"]["tools"]}
+    assert set(listed) == set(TOOLS)
+    assert all(t["inputSchema"]["additionalProperties"] is False for t in listed.values())
+    assert listed["scrape_url"]["inputSchema"]["required"] == ["url"]
 
 
 def test_call_returns_the_tool_result_as_json_text(api):
@@ -150,6 +154,7 @@ def test_an_undeclared_argument_is_an_error_result():
     result = _call("get_job_status", {"job_id": "j1", "verbose": True})["result"]
 
     assert result["isError"] is True
-    assert "Additional properties are not allowed ('verbose' was unexpected)" in (
-        result["content"][0]["text"]
+    assert (
+        "Additional properties are not allowed ('verbose' was unexpected)"
+        in (result["content"][0]["text"])
     )

@@ -84,6 +84,7 @@ async def _run() -> None:
 
 def main() -> None:
     import asyncio
+
     asyncio.run(_run())
 
 

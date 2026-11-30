@@ -7,6 +7,7 @@ against compose. The mocks in test_tools.py cannot catch a contract the API does
 import json
 import os
 import sys
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -82,9 +83,7 @@ async def test_no_wait_then_status_result_and_list():
 async def test_api_refusals_are_tool_errors():
     async with session() as s:
         ssrf = await call(s, "scrape_url", {"url": "http://10.0.0.1/"})
-        missing = await call(
-            s, "get_result", {"job_id": "00000000-0000-0000-0000-000000000000"}
-        )
+        missing = await call(s, "get_result", {"job_id": "00000000-0000-0000-0000-000000000000"})
 
     assert ssrf == (
         True,
@@ -107,3 +106,75 @@ async def test_a_wrong_key_is_a_tool_error():
 
     assert is_error is True
     assert text.startswith("listing jobs failed: HTTP 401")
+
+
+async def test_author_run_and_read_a_pipeline():
+    name = f"mcp-live-{uuid.uuid4().hex[:8]}"
+    fetch = {"id": "fetch", "type": "scrape", "config": {"url": {"$input": "page"}}}
+    good = {
+        "inputs": {"page": {"type": "url"}},
+        "blocks": [fetch, {"id": "tidy", "type": "clean", "input": "fetch"}],
+    }
+    async with session() as s:
+        is_error, text = await call(s, "get_pipeline_catalog", {})
+        assert not is_error, text
+        catalog = json.loads(text)
+        assert {"definition_schema", "blocks"} <= catalog.keys()
+        scrape = next(b for b in catalog["blocks"] if b["type"] == "scrape")
+        assert (
+            scrape["bindable_fields"] == ["url"] and "url" in scrape["config_schema"]["properties"]
+        )
+
+        markdown = {**fetch, "config": {**fetch["config"], "output_format": "markdown"}}
+        bad = {**good, "blocks": [markdown, good["blocks"][1]]}
+        is_error, text = await call(s, "create_pipeline", {"name": name, "definition": bad})
+        assert is_error is True
+        assert "saving the pipeline failed: HTTP 422" in text and "clean consumes page:html" in text
+
+        is_error, text = await call(s, "create_pipeline", {"name": name, "definition": good})
+        assert not is_error, text
+        created = json.loads(text)
+        pid = created["pipeline_id"]
+        assert (created["version"], created["inputs"]) == (1, {"page": {"type": "url"}})
+
+        is_error, text = await call(
+            s, "run_pipeline", {"pipeline_id": pid, "inputs": {"page": PAGE}}
+        )
+        assert not is_error, text
+        run = json.loads(text)
+        assert run["status"] == "completed", run
+        assert [(b["block_id"], b["status"]) for b in run["blocks"]] == [
+            ("fetch", "completed"),
+            ("tidy", "completed"),
+        ]
+        assert run["result"]["block_id"] == "tidy"
+        assert "documentation examples" in run["result"]["content"]
+        rid = run["run_id"]
+
+        is_error, text = await call(s, "get_pipeline_run", {"pipeline_id": pid, "run_id": rid})
+        assert not is_error, text
+        assert json.loads(text)["status"] == "completed"
+
+        args = {"pipeline_id": pid, "run_id": rid, "block_id": "fetch"}
+        is_error, text = await call(s, "get_pipeline_result", args)
+        assert not is_error, text
+        assert json.loads(text)["block_id"] == "fetch"
+        assert "<title>Example Domain</title>" in json.loads(text)["content"]
+
+        is_error, text = await call(s, "list_pipeline_runs", {"pipeline_id": pid})
+        assert not is_error, text
+        assert [r["run_id"] for r in json.loads(text)["runs"]] == [rid]
+
+        is_error, text = await call(
+            s, "update_pipeline", {"pipeline_id": pid, "definition": {**good, "blocks": [fetch]}}
+        )
+        assert not is_error, text
+        assert json.loads(text)["version"] == 2
+
+        is_error, text = await call(s, "get_pipeline", {"pipeline_id": pid})
+        assert not is_error, text
+        assert [b["id"] for b in json.loads(text)["definition"]["blocks"]] == ["fetch"]
+
+        is_error, text = await call(s, "list_pipelines", {"limit": 200})
+        assert not is_error, text
+        assert name in {p["name"] for p in json.loads(text)["pipelines"]}

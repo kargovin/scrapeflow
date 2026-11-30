@@ -42,7 +42,9 @@ class Api:
         params = {k: v for k, v in (params or {}).items() if v is not None}
         return expect(await self.http.get(path, params=params), 200, action)
 
-    async def post(self, path: str, action: str, body: dict | None = None, status: int = 201) -> Any:
+    async def post(
+        self, path: str, action: str, body: dict | None = None, status: int = 201
+    ) -> Any:
         return expect(await self.http.post(path, json=body), status, action)
 
     async def patch(self, path: str, action: str, body: dict) -> Any:
