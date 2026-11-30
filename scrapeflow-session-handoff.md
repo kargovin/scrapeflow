@@ -192,6 +192,12 @@ fake Anthropic key → 401; the signed-in SPA click-through works. Infra `841be8
   complete; `probe_llm` with a fake key on `--provider openai_compatible --base-url https://api.openai.com/v1 --model
   gpt-4o-mini` → 401 (the openai SDK path); after a hard refresh, no Clerk `afterSignInUrl` warning in the console,
   and sign-in lands on `/app/admin/users`. Rollback: re-tag. Dependabot then closes #4, #30, #34.
+- ✅ **Dependency floors aligned (owner: "do it"), on `develop`, unreleased:** every `>=` floor in the five Python
+  manifests raised to its locked version (74 floors, dev groups included; `<N` caps kept) — `1df6b6c` api, `54cd911`
+  llm-worker, `7723c10` playwright-worker, `d54ed67` delivery-worker, `cae0545` mcp. **No locked version moved** (each
+  lock's name → version map compared before/after; `uv lock --check` clean). Checks: API 1621, llm 286, playwright
+  236, delivery 255 (+23 TLS skips), MCP 19, on rebuilt images. Rule from here: a bump raises the floor with the lock.
+  Release: no hurry — CI will rebuild api/llm/playwright/delivery images with identical contents; ride the next release.
 - **Next:** post-Phase 4 (owner): the five engine gaps,
   MinIO backups, cluster metrics, the C.4–P code review.
 
