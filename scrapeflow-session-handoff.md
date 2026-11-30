@@ -178,7 +178,20 @@ fake Anthropic key → 401; the signed-in SPA click-through works. Infra `841be8
   (same meaning: used when there's no `redirect_url`). The owner saw Clerk's deprecation warning in the console; it
   predates the React 19 bump. Build clean; the warning never appeared in the signed-out headless runs, so check it's gone
   after the next api release (and that sign-in still lands on `/app/admin/users`).
-- **Next:** the minor PRs #30 (openai 3.60) and #34 (temporalio 1.37); then post-Phase 4 (owner): the five engine gaps,
+- ✅ **Minor PRs built (owner: "fix those minor"), on `develop`, unreleased:** `8af4eeb` llm-worker openai 3.57.0 →
+  3.60.0 (#30); `9268e40` playwright-worker temporalio 1.36.1 → 1.37.0 (#34); `496fb92` http-worker Temporal Go SDK
+  1.51.0 → 1.52.0 + nexus-rpc 0.8.0 (#4). Floors raised to the tested version in `pyproject.toml`, as Dependabot's PRs
+  do (owner caught that I had moved only the lock). Release notes: nothing we use changed (temporalio 1.37's one breaking item is an
+  experimental Nexus hook). **Checks:** Go build/vet (incl. `-tags integration`)/tests; llm-worker 286; playwright 236;
+  compose with the three rebuilt workers: `scripts.egress_gate` PASS on both engines, `scripts.pipeline_gate` GATE
+  PASSED. #7/#10/#11/#12/#14/#16 are stale: `main` already has their versions. ⚠️ The 2026-11-29 minor bumps
+  moved only the locks; those floors are still the old ones (e.g. `temporalio>=1.33.0` in api/llm/delivery).
+- 📋 **Next release (the owner's):** `develop` → `main`: **api** (`24f1dc0`, the Clerk prop), **llm-worker**,
+  **playwright-worker**, **http-worker** images; no migration, no infra change. Checks: one http and one playwright job
+  complete; `probe_llm` with a fake key on `--provider openai_compatible --base-url https://api.openai.com/v1 --model
+  gpt-4o-mini` → 401 (the openai SDK path); after a hard refresh, no Clerk `afterSignInUrl` warning in the console,
+  and sign-in lands on `/app/admin/users`. Rollback: re-tag. Dependabot then closes #4, #30, #34.
+- **Next:** post-Phase 4 (owner): the five engine gaps,
   MinIO backups, cluster metrics, the C.4–P code review.
 
 One commit + one check per PR, in the owner's order (#25 → #27 → #35 → #15 + #3).
