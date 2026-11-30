@@ -59,6 +59,7 @@ Long-form guides on specific subsystems — the *how* and *why* behind a piece o
 | File | Contents |
 |------|----------|
 | [`guides/anti-bot-hardening.md`](guides/anti-bot-hardening.md) | Playwright worker stealth — the BrowserScan diagnosis, the config matrix, and the runbook (companion to ADR-008) |
+| [`guides/mcp-guide.md`](guides/mcp-guide.md) | The MCP server: connecting an LLM client (hosted URL or local stdio) and what each tool does |
 | [`guides/playwright-primer.md`](guides/playwright-primer.md) | Playwright fundamentals and how the Playwright worker uses them |
 | [`guides/litellm-provider-routing.md`](guides/litellm-provider-routing.md) | LiteLLM provider routing notes |
 | [`guides/modal-llm-inference.md`](guides/modal-llm-inference.md) | Modal LLM inference notes |

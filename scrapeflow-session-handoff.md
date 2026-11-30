@@ -171,7 +171,53 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — session closed 2026-11-30: every Dependabot PR released, floors aligned *(clock)*
+## Current state — MCP rework built, 2026-11-30 *(clock)*
+
+**Built (local, on `develop`, unreleased).** The owner opened the MCP server: it had never been used or tested, and
+it knew nothing of Phase 4. Owner's decisions (memory `project_mcp_scope`): pipelines **run + read + author**;
+batches, crawls, monitors (read + Check now); approvals **list only** (an agent never answers one); **hosted over
+streamable HTTP with the API key per request**, OAuth for claude.ai/ChatGPT connectors a later pass.
+- **BUG-037 (filed and fixed):** the server had never completed a call. It sent the key as `Authorization: Bearer`
+  (the API reads `X-API-Key`; Bearer is a Clerk JWT), so every call 401'd; `scrape_url` read `POST /jobs`'s 201 as
+  a failure **after the job was created** (an agent would retry into duplicates); failures came back with `isError`
+  false. The mocks were written from the MCP's own assumptions. Root fix: `mcp/tests/test_live_api.py` +
+  `scripts/mcp-live.sh` — the real server, a real MCP client, the compose API, a throwaway user; all its first 5
+  tests failed on the old code.
+- **Commits in replay order:** `7736079` header + 201 · `14f0387` failures are tool errors with the API's `detail`
+  · `a21fa4b` the live test · `389d59d` tool registry, a per-call API client (what makes per-caller keys possible),
+  schemas refuse undeclared arguments · `c083d95` **api**: `GET /pipelines/catalog` adds each block's
+  `config_schema` (from its pydantic config model), `bindable_fields`, `secret_fields` and the `definition_schema`
+  — additive; an agent authors from the real format, the save-time validator stays the authority · `5eccf01`
+  pipeline tools (10) · `4a19df6` batch + crawl tools (8; the batch router's prefix is `/batch`, caught live) ·
+  `f66a003` monitors (3) + `list_approvals` (a test pins that no other approval tool exists) · `be8bc92`
+  `server.py --http`: stateless streamable HTTP + JSON at `/mcp`, `RequireKey` 401s a request with no key, key
+  from `X-API-Key` or `Authorization: Bearer`, `/healthz`; starlette + uvicorn declared (floors = lock) ·
+  `e144010` CI job `build-mcp` (runs the test target, then pushes `k4rth/scrapeflow-mcp:main-<ts>-<sha>`) ·
+  docs commit (`docs/guides/mcp-guide.md`, CLAUDE.md, this file).
+- **26 tools.** Checks: MCP unit suite 35 (+9 live, skipped without a key); `scripts/mcp-live.sh` 9/9 over stdio
+  **and** 9/9 through the runtime image's `--http` mode on compose; a mutation (server ignores the caller's key)
+  fails the HTTP test; the guide's uv and Docker stdio recipes answer `initialize`; catalog tests 5; full API suite
+  1622 passed.
+- **Infra (uncommitted in the infra repo — the image tag doesn't exist until CI builds it):** `app/mcp.yaml`
+  (Deployment `scrapeflow-mcp`, `python server.py --http`, `SCRAPEFLOW_API_URL=http://scrapeflow-api`, Service
+  80→8080), `app/mcp-networkpolicy.yaml` (in: Traefik on 8080; out: DNS + api pods on 8000), the `/mcp` path on
+  `scrapeflow-api-ingress` (`app/api.yaml`), ImageRepository + ImagePolicy, kustomization. Kustomize build and a
+  server dry run are clean. Image line holds `REPLACE_WITH_MAIN_TAG`. Not Cloudflare-proxied (the name resolves to
+  the node), so a tool's 120 s wait isn't cut at 100 s; Traefik has no response timeout.
+- 📋 **Release (the owner's):**
+  1. `develop` → `main`. CI: replay → **api** image (the catalog), **mcp** image (new job). No migration.
+  2. When `build-mcp` has pushed: put its tag (`main-<ts>-<sha>`, from the CI log or Docker Hub) in the infra
+     repo's `app/mcp.yaml`, commit, push infra (Flux then creates the image policy and the Deployment).
+  3. Checks: `curl -si -X POST https://scrapeflow.govindappa.com/mcp` → `401` with `WWW-Authenticate`;
+     `kubectl -n scrapeflow get deploy scrapeflow-mcp` 1/1; then `claude mcp add --transport http scrapeflow
+     https://scrapeflow.govindappa.com/mcp --header "X-API-Key: sf_…"`, `/mcp` lists 26 tools, ask it to scrape
+     example.com, list your pipelines and run one. The SPA's pipeline editor is unchanged (the catalog only gained
+     fields).
+  4. Rollback: revert the infra commit (the MCP Deployment and `/mcp` path go); re-tag the api.
+- **Not in this pass:** OAuth (claude.ai / ChatGPT connectors); deleting anything, creating monitors, destinations,
+  LLM keys — all stay in the SPA. `mcp/` is still outside the pre-commit ruff scope (its files were linted by hand).
+
+## Previous state — session closed 2026-11-30: every Dependabot PR released, floors aligned *(clock)*
 
 **Session close (2026-11-30).** `main` = `develop` = **`5e3e461`**. Three releases today: the majors (`80ad2c8`),
 the remaining minors + the Clerk prop (`3ae4a1e`), then the floor alignment (`5e3e461`, pushed by the owner at session
