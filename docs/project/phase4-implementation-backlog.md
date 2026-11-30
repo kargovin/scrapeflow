@@ -178,6 +178,7 @@
 | Q.6 | Hosted mode: `server.py --http` | ✅ Built 2026-11-30 (`be8bc92`). Streamable HTTP at `/mcp`, stateless + JSON responses; `RequireKey` 401s a request with no key; the key from `X-API-Key` or `Authorization: Bearer`; `/healthz`; starlette + uvicorn declared. `mcp-live.sh` runs the live suite over stdio **and** through the runtime image's `--http` |
 | Q.7 | CI image + infra manifests | ✅ Built 2026-11-30 (`e144010` CI job `build-mcp`; infra written, **uncommitted** until the image tag exists — `app/mcp.yaml`, `app/mcp-networkpolicy.yaml`, the `/mcp` ingress path, image automation; kustomize + server dry run clean). Docs `8c2f737` (`docs/guides/mcp-guide.md`) |
 | Q.8 | 🚀 Release Q | 🚀 **RELEASED 2026-12-01** (`main` `5e3e461..87cb318`; api image + the new mcp image; infra `776831b`; no migration). Steps 0–3.3 ✅ with the owner's key (record in the Q.8 section); 3.4's SPA click-through is the owner's |
+| Q.9 | MCP tools return stored screenshots | ⬜ Found 2026-12-01 using the released server: a run's screenshot is stored and served by the API, but no tool returns it — section Q.9 |
 | **Y** | **Job-lane leftovers** (ADR-016 §14) | |
 | Y.1 | Release A — stop using: crawl `schedule_cron` refused, `content_hash` unwritten, four columns unmapped (rides J-a) | ✅ Built 2026-11-18 (`8774907`; **released 2026-11-18** with J.2) — prod count of crawls with `schedule_cron`: **0** |
 | Y.2 | Release B — drop the four columns, delete `core/diff.py` (rides K) | ✅ **Released 2026-11-19 (K.4, `a10f698..c46edb4`)**; built 2026-11-19 (`8ddd7cc`; migration 4.11 `c23f1f27522b`, applied in prod). Round trip clean; `alembic check` shows only the dedup false positive; `grep` finds no reader (the `ScrapeOutput.content_hash` contract field stays — workflow histories decode it). Three Y.1 tests that read the columns directly now assert the reads only |
@@ -5141,6 +5142,26 @@ change is additive — re-tag only if the catalog itself misbehaves.
 - **Step 3.2 ✅** the owner ran `claude mcp add --transport http scrapeflow https://scrapeflow.govindappa.com/mcp --header "X-API-Key: …"` (key read from a `600` file, never in the transcript; local config); `claude mcp list` → `✔ Connected`.
 - **Step 3.3 ✅** a real MCP client over the public URL with the owner's key: 26 tools; `scrape_url` example.com (markdown) completed with the page text; `list_pipelines` 19; `get_pipeline_catalog` carries `definition_schema` and scrape's `config_schema` + `bindable_fields ["url"]`; `create_pipeline` `mcp-release-check-1fd6ea` (scrape → clean, a `url` input) v1, `run_pipeline` completed (`fetch`, `tidy` completed, the cleaned text as result), `get_pipeline_run` completed; the pipeline then deleted permanently through the API (`204`). `list_monitors` 0 (no monitor in the account, so no history to read), `list_approvals` 0. Left behind: the one example.com job `scrape_url` made.
 - **Step 3.4:** the catalog's new fields checked above; the SPA pipeline editor click-through is the owner's.
+
+
+#### Q.9 — MCP tools return stored screenshots
+
+**Why:** found 2026-12-01 using the released server: `proxied-playwright-scrape` (a Scrape block with page actions
+`wait` + `screenshot`) stored its screenshot, and the API lists and serves it (`screenshots: [{index, bytes}]` on
+the result; the PNG at `/pipelines/{id}/runs/{run}/blocks/{block}/screenshots/{index}`, and
+`/jobs/{id}/runs/{run}/screenshots/{index}` for jobs). But `tools/common.content_payload` keeps only the content and
+warnings, so `run_pipeline`, `get_pipeline_run`, `get_pipeline_result`, `scrape_url` and `get_result` drop the list,
+and no tool fetches a PNG. An LLM client cannot see what the page looked like; the screenshot is reachable only in
+the SPA or by calling the API directly.
+**What:** return each stored screenshot as MCP image content (`types.ImageContent`, `image/png`, base64) next to the
+JSON text, for results that have them; fetched with the caller's key from the routes above (a job's needs its
+`run_id`, which the result carries). A cap on how many images and how many bytes one call returns, with a notice
+naming the rest by index, as the 50 KB content cap does. `scrape_url` gains page actions only if the owner wants
+them (today a screenshot needs a pipeline).
+**Verify:** mocked: a result with two screenshots → two image items in order; none → text only; over the cap →
+the notice. Live (`mcp-live.sh`, both transports): a pipeline with a `screenshot` action → an image item whose
+bytes decode as a PNG.
+**Depends on:** Q.8. Ships as the mcp image only (no API change).
 
 ---
 
