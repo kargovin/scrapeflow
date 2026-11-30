@@ -181,6 +181,17 @@ Built on `develop`, unreleased. One commit + one check per PR, in the owner's or
   stub: our `Timeout` + `max_retries=0` accepted; forced tool use returns the dict; 400/401/403/404 → the same
   classes, terminal; 429/500/529/connection refused → transient; one attempt each. Compose: `scripts.probe_llm`
   with a fake key → Anthropic's 401 `authentication_error`, `LLMFailed: AuthenticationError`, scrape object deleted.
+- ✅ **#27 mcp 1.30.0 → 2.3.0**, in two commits. **`84f7ce5` BUG-036** (found by the port's new tests, fixed on 1.x
+  first): structlog printed to stdout, which is the stdio protocol channel, so every `tools/call` put a log line into
+  the JSON-RPC stream. Logs now go to stderr. `tests/test_server.py` now drives `tools/call` over stdio: a stub API,
+  an unknown tool, a missing argument, an unreachable API. **`0656211` the port:** 2.x removed the decorators; the
+  low-level `Server` takes `on_list_tools`/`on_call_tool` (`(ctx, params)` → `ListToolsResult`/`CallToolResult`),
+  and `Tool.inputSchema` is `input_schema`. Two things 1.x's `call_tool` did are now in `server.py`: validating
+  arguments against the tool's schema (`jsonschema`, now declared) and turning a raised error into an `isError` result
+  (2.x answers a bare JSON-RPC internal error). Cap `<3`. **Checks:** MCP 19 tests on 1.x and on 2.x; the raw stdio
+  output of 1.x and 2.x is the same for initialize, `tools/list` and three calls, except 1.x's empty `experimental: {}`
+  capability; the runtime image answers `initialize`. ⚠️ `mcp/` is outside the pre-commit ruff scope (`api`,
+  `playwright-worker`, `llm-worker`) and has older lint and format issues. Nothing to release: MCP isn't deployed.
 - New minor PRs since the bump: #30 openai 3.60 (llm-worker), #34 temporalio 1.37 (playwright-worker). #11/#12/#14/#16
   shipped in `c134d79` but were still open on 2026-11-30.
 - 📋 **Release (the owner's), when the majors are done or per PR:** `develop` → `main`. For #25 that's the
