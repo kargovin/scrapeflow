@@ -6,16 +6,16 @@ dependencies = [
     # Capped below the next major: server.py uses the low-level Server (constructor handlers).
     "mcp>=2.3.0,<3",
     # server.py validates tool arguments itself (2.x no longer does).
-    "jsonschema>=4.20.0",
-    "httpx>=0.27.0",
-    "pydantic-settings>=2.0.0",
-    "structlog>=24.0.0",
+    "jsonschema>=4.26.0",
+    "httpx>=0.28.1",
+    "pydantic-settings>=2.16.3",
+    "structlog>=26.1.0",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [project.scripts]
