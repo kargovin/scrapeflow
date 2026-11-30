@@ -11,7 +11,7 @@
 > **Groups J–P** (the feature layers, Tech Lead pass 2026-11-18): ADR-014, ADR-015, ADR-016 (Accepted 2026-11-18);
 > product specs PRD-017, PRD-018, PRD-019.
 > **Inventory + shapes:** `temporal-full-migration.md`. **Product spec:** PRD-016.
-> **Last updated:** 2026-11-18 (groups J–P written: PRD-019 → monitors slice 0 → monitors → bucket sink + rollback → approval → Postgres → email; Y = job-lane leftovers) · **Tracking:** the status table below is the tracker.
+> **Last updated:** 2026-11-30 (group Q added: the MCP server, built and recorded as it happened) · 2026-11-18 (groups J–P written: PRD-019 → monitors slice 0 → monitors → bucket sink + rollback → approval → Postgres → email; Y = job-lane leftovers) · **Tracking:** the status table below is the tracker.
 
 ---
 
@@ -168,6 +168,16 @@
 | **P** | **Email sink** (PRD-017 slice 3) | |
 | P.1 | The Email block (its sending, test and alert rows shipped in M.14) | ✅ **RELEASED 2026-11-26** (Release P) · built 2026-11-24 (`0e40f10`, `bfb4c44`, `de5a087`, `de0122a`, `e4be689`; review fix `6546008`). API 1552 → 1591 (replay 125 → 136: seven harness + four compose histories), contracts 227 → 228, delivery worker 243 → 250 + 23 skipped, no migration, no infra change. Catalog `email`: an smtp destination, `events` as Webhook, 60 s × 5 on the delivery ladder + the per-try DB writes, irreversible, no undo; alert-only calls nothing (so it may precede a bucket). The sink-order refusal now ends "put every bucket and postgres block before the first webhook or email". `queue_failure_alerts` writes `kind = 'email'` rows for Email blocks (destination, no URL); the monitor "nothing is sent" warning counts them. `SendEmailInput.source_path` (additive, both sides): the delivery worker (`EmailActivities`) reads ScrapeFlow's copy and appends it inline up to 256 KiB; above it the copy is not read and the body carries "result too large to include (N KiB); fetch it with run …"; a source fault is classified as the bucket's. `PipelineWorkflow`: Email blocks in `_deliver_sink` (`SendEmail` on `delivery`); `load_destination` returns an smtp destination's `EmailEnvelope` (pipeline name, run page, Message-ID host) at each try; Message-ID `<{run}.{block}@{host}>`, subject `[ScrapeFlow] {pipeline}: run {run}`, body from `app/workflows/email_text.py` (run, block and pipeline ids, the run page, on a monitor check the change in words: status, baseline, page lines, values changed). SPA: editor help, a completed email reads "sent". User guide: *Email*. **Delivery gate passed in full** (106 checks incl. 18 email — sent with the extraction inline and the stored password, the too-large note, a 451 then the same Message-ID delivered with the block `waiting` and no slot held, the failure email after the bucket's undo while a result-only Email sent nothing, a monitor check's page lines and changed value; pipeline + monitor gates unchanged). Mutation 17/17 killed. **My calls:** no new patch — no recorded or in-flight run can hold an email block (the type did not exist before P); its tries ride `sinks`, its alert-only skip `webhook-events`. The content travels by reference (no content in history) and the cap applies to the content, not the text before it. The envelope is read by `load_destination` at each try (as M.14's alert rows read theirs at each attempt), not fixed at the trigger. An email try whose reply was lost records nothing for rollback (the block cannot be undone, and a send that gave up announces nothing — M's reading of D13). Recipients refused beside an accepted one are noted on the completed block's `error` (`recipients refused: …`, as alert rows' `last_error`); the run completes. Content that is not UTF-8 is sent with replacement characters. The destination test's `address`/`tls` alignment not taken (an unreachable smtp host still reports under `tls`). The gate fixture is not recreated by `delivery-gate.sh`: restart `delivery-fixture` after a `server.py` change. |
 | P.2 | 🚀 Release P | ✅ **RELEASED 2026-11-26 — Group P closed** (`main` `cf73ade..2ae9801`; api + delivery-worker images, no migration, no infra change; owner ran the runbook — the first email from production through a Gmail account's SMTP, the too-large note, the save-time refusal, a failure email after a bucket undo; SPA; record in the P.2 section) · compose gate passed 2026-11-24 (delivery gate 106 checks incl. 18 email); review: no important findings, fix `6546008` |
+| **Q** | **MCP server — Phase 4 tools, hosted** (owner, 2026-11-30; BUG-037) | |
+| Q.0 | BUG-037: the MCP server against the real API — key header, `201`, failures as tool errors, a live test | ✅ Built 2026-11-30 (`7736079`, `14f0387`, `a21fa4b`; local, unreleased — MCP is not deployed, nothing to release for this part). `X-API-Key` (Bearer = a Clerk JWT, so every call 401'd); `scrape_url` accepts `201` (it reported "creation failed" on a created, charged job); `ApiError` → `isError: true` with the API's `detail`; `mcp/tests/test_live_api.py` + `scripts/mcp-live.sh` (compose API, a throwaway user, a real MCP client) — its 5 tests all failed on the old code |
+| Q.1 | Tool registry, a per-call API client | ✅ Built 2026-11-30 (`389d59d`). `tools/registry.py` (name, description, schema, handler); handlers take an `Api` built per call with the caller's key; schemas set `additionalProperties: false` |
+| Q.2 | API: the pipeline catalog carries the JSON Schemas a definition is written against | ✅ Built 2026-11-30 (`c083d95`; api image). `GET /pipelines/catalog` adds per block `config_schema` (the current config model's `model_json_schema()`), `bindable_fields`, `secret_fields`, and `definition_schema` (`PipelineDefinition`); additive. Catalog tests 4 → 5, API 1622 |
+| Q.3 | Pipeline tools: catalog, create, update, list, get, run, runs, result, cancel | ✅ Built 2026-11-30 (`5eccf01`). `run_pipeline` waits until the run ends **or an Approval block waits** (`status_reason = awaiting_approval`), then reads the result only for a completed run with a `result_path`; a refused definition comes back as the API's problem list |
+| Q.4 | Batch and crawl tools | ✅ Built 2026-11-30 (`4a19df6`). `scrape_urls` waits (batch terminal = `completed`/`partial_failure`/`cancelled`); `crawl_site` returns at once by default. The batch prefix is `/batch` (caught by the live test) |
+| Q.5 | Monitor tools (read + Check now) and `list_approvals` | ✅ Built 2026-11-30 (`f66a003`). `check_monitor_now` reuses the run wait; a test pins that `list_approvals` is the only approval tool (owner: only a person answers) |
+| Q.6 | Hosted mode: `server.py --http` | ✅ Built 2026-11-30 (`be8bc92`). Streamable HTTP at `/mcp`, stateless + JSON responses; `RequireKey` 401s a request with no key; the key from `X-API-Key` or `Authorization: Bearer`; `/healthz`; starlette + uvicorn declared. `mcp-live.sh` runs the live suite over stdio **and** through the runtime image's `--http` |
+| Q.7 | CI image + infra manifests | ✅ Built 2026-11-30 (`e144010` CI job `build-mcp`; infra written, **uncommitted** until the image tag exists — `app/mcp.yaml`, `app/mcp-networkpolicy.yaml`, the `/mcp` ingress path, image automation; kustomize + server dry run clean). Docs `8c2f737` (`docs/guides/mcp-guide.md`) |
+| Q.8 | 🚀 Release Q | ⬜ The owner's — runbook in the Q.8 section |
 | **Y** | **Job-lane leftovers** (ADR-016 §14) | |
 | Y.1 | Release A — stop using: crawl `schedule_cron` refused, `content_hash` unwritten, four columns unmapped (rides J-a) | ✅ Built 2026-11-18 (`8774907`; **released 2026-11-18** with J.2) — prod count of crawls with `schedule_cron`: **0** |
 | Y.2 | Release B — drop the four columns, delete `core/diff.py` (rides K) | ✅ **Released 2026-11-19 (K.4, `a10f698..c46edb4`)**; built 2026-11-19 (`8ddd7cc`; migration 4.11 `c23f1f27522b`, applied in prod). Round trip clean; `alembic check` shows only the dedup false positive; `grep` finds no reader (the `ScrapeOutput.content_hash` contract field stays — workflow histories decode it). Three Y.1 tests that read the columns directly now assert the reads only |
@@ -5024,6 +5034,103 @@ pipeline run with an email block running** (`q "SELECT r.id FROM pipeline_runs r
 → none) — O's api cannot parse a version with an `email` block, so such a run's workflow task fails until rolled
 forward, and triggers of those pipelines fail on O. Failure-alert email rows are ordinary `kind = 'email'` rows O
 already delivers. A delivery-worker revert alone (O's tag) sends Email blocks' messages **without their content**.
+
+---
+
+## Group Q — MCP server: Phase 4 tools, hosted (owner, 2026-11-30)
+
+**Why:** the MCP server (`mcp/`, Phase 3) had never been used or tested, and knew only the job lane. Run against the
+compose API for the first time it failed every call (BUG-037). Owner's decisions (2026-11-30): pipelines **run + read
++ author**; batches, crawls, monitors (read + Check now); approvals **list only** — an agent never answers one;
+**hosted over streamable HTTP with the caller's API key per request**, OAuth for claude.ai / ChatGPT connectors a
+later pass. The server stays a thin API client: no DB, no secrets of its own; the API's tenancy, quotas, rate
+limits and save-time validation apply unchanged.
+
+**Built as it happened (2026-11-30, one commit per step), so the order is the build order, not a plan.** The rule
+the whole group follows: **every tool is proven against the real API by `scripts/mcp-live.sh`**, not only by mocks —
+the mocks are what hid BUG-037.
+
+#### Q.0 — BUG-037: the MCP server against the real API
+
+**Why:** `open-bugs.md` → BUG-037. **What:** the `X-API-Key` header; `scrape_url` expects `201`; a failed API call
+raises `ApiError`, returned as `isError: true` with the API's `detail` (a job that ran and failed stays a normal
+result); `mcp/tests/test_live_api.py` (skipped without `MCP_LIVE_API_URL`/`MCP_LIVE_API_KEY`) and
+`scripts/mcp-live.sh` (mints a throwaway user + key in the compose DB, runs it). **Verify:** the live tests fail on
+the code before `7736079`; the mocked tests corrected to the API's real answers (6 fail on the old code).
+
+#### Q.1 — Tool registry, a per-call API client
+
+**What:** `tools/registry.py`; `client.Api` (get/post/patch naming each action and its expected status) built per
+call. **Why first:** the hosted server serves many keys — a module-level client bound to one key could not.
+**Verify:** behaviour unchanged (suites and live test green); an undeclared argument is an error result.
+
+#### Q.2 — API: the catalog carries the schemas (api image)
+
+**What:** `GET /pipelines/catalog` adds each block's `config_schema`, `bindable_fields`, `secret_fields` and the
+`definition_schema`, generated from the pydantic models — the single source, so an authoring agent never reads a
+hand-written copy that drifts. Save-time validation stays the authority (chaining, binding types, budgets).
+**Verify:** each schema equals its model's; a definition written from the schemas alone saves.
+
+#### Q.3 — Pipeline tools
+
+**What:** `get_pipeline_catalog`, `create_pipeline`, `update_pipeline`, `list_pipelines`, `get_pipeline`,
+`run_pipeline`, `get_pipeline_run`, `list_pipeline_runs`, `get_pipeline_result` (`?block=`), `cancel_pipeline_run`.
+A run's wait ends at a terminal status or a waiting Approval block. **Verify (live):** a refused definition names
+its problem; author → run → per-block outcomes → result → a block's output → update to version 2.
+**Depends on:** Q.1, Q.2
+
+#### Q.4 — Batch and crawl tools
+
+**What:** `scrape_urls`, `get_batch`, `get_batch_item_result`, `list_batches`; `crawl_site` (returns at once by
+default), `get_crawl`, `get_crawl_page_result`, `list_crawls`. **Verify (live):** a 2-URL batch and a one-page crawl
+end to end. **Depends on:** Q.1
+
+#### Q.5 — Monitors (read + Check now) and approvals (list only)
+
+**What:** `list_monitors`, `get_monitor` (with history), `check_monitor_now`; `list_approvals`. Creating, changing and
+deleting monitors stays in the SPA. **Verify (live):** a change-gated monitor checked twice → `first_check`, then
+`unchanged` stopped at the gate; a unit test pins that no tool answers an approval. **Depends on:** Q.3
+
+#### Q.6 — Hosted mode
+
+**What:** `python server.py --http` — streamable HTTP at `/mcp`, **stateless with JSON responses** (any replica
+answers any request; no tool streams), `RequireKey` (401 + `WWW-Authenticate` without a key), the key from
+`X-API-Key` or `Authorization: Bearer` forwarded as `X-API-Key`, `/healthz`. **Verify:** HTTP tests against a stub
+API (no key → 401, both key styles, two callers kept apart — a mutation that ignores the caller's key fails); the
+live suite through the runtime image's `--http` on compose. **Depends on:** Q.1
+
+#### Q.7 — CI image + infra manifests
+
+**What:** CI job `build-mcp` (the test target, then `k4rth/scrapeflow-mcp:main-<ts>-<sha>`); infra
+`app/mcp.yaml` (Deployment `scrapeflow-mcp`, 1 replica, `SCRAPEFLOW_API_URL=http://scrapeflow-api`, Service
+80→8080), `app/mcp-networkpolicy.yaml` (in: Traefik on 8080; out: DNS + api pods on 8000), the `/mcp` path on
+`scrapeflow-api-ingress`, ImageRepository + ImagePolicy. **TL call:** the infra commit waits for the first image —
+a new image policy needs a tag that exists. The host is not Cloudflare-proxied (it resolves to the node), so a
+tool's 120 s wait is not cut at 100 s. **Depends on:** Q.6
+
+#### Q.8 — 🚀 Release Q
+
+**Ships** (`main` `5e3e461..develop`): `api/` (Q.2, the catalog — additive, no migration, no new workflow
+behaviour) and the new **mcp** image; then the infra commit. No migration, no patch.
+
+0. **Before:** note the api image tag (`kubectl -n scrapeflow get deploy scrapeflow-api -o jsonpath='{..image}'`)
+   for rollback.
+1. `develop` → `main` (`git push origin main` after `git merge --ff-only develop`). CI: `replay` → `build-api`;
+   `build-mcp` runs the MCP tests, then pushes. Wait for both green and the api rollout.
+2. Put `build-mcp`'s tag (`main-<ts>-<sha>`, from the CI log or Docker Hub) in the infra repo's `app/mcp.yaml`
+   (`REPLACE_WITH_MAIN_TAG`); commit; push infra. Flux creates the image policy, Deployment, Service, policy and
+   the `/mcp` path. `kubectl -n scrapeflow get deploy scrapeflow-mcp` → 1/1.
+3. **Checks:**
+   1. `curl -si -X POST https://scrapeflow.govindappa.com/mcp` → `401`, `WWW-Authenticate: Bearer realm="scrapeflow"`.
+   2. `claude mcp add --transport http scrapeflow https://scrapeflow.govindappa.com/mcp --header "X-API-Key: sf_…"`;
+      `/mcp` shows it connected with **26 tools**.
+   3. Ask it to scrape `https://example.com` (markdown); to list your pipelines and run one with an input; to show a
+      monitor's history. A wrong key → each tool answers `… failed: HTTP 401`.
+   4. SPA: the pipeline editor and its block help are unchanged (the catalog only gained fields).
+4. Record step 0's tag and each step's results here; mark Q.8 ✅ in the status table; BUG-037 stays closed.
+
+**Rollback:** revert the infra commit (the MCP Deployment and the `/mcp` path go; nothing else reads them). The api
+change is additive — re-tag only if the catalog itself misbehaves.
 
 ---
 

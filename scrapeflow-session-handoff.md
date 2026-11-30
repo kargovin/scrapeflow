@@ -173,7 +173,7 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ## Current state — MCP rework built, 2026-11-30 *(clock)*
 
-**Built (local, on `develop`, unreleased).** The owner opened the MCP server: it had never been used or tested, and
+**Built (local, on `develop`, unreleased) — backlog group Q (Q.0–Q.7 ✅, Q.8 🚀 ⬜; its runbook is the backlog's Q.8).** The owner opened the MCP server: it had never been used or tested, and
 it knew nothing of Phase 4. Owner's decisions (memory `project_mcp_scope`): pipelines **run + read + author**;
 batches, crawls, monitors (read + Check now); approvals **list only** (an agent never answers one); **hosted over
 streamable HTTP with the API key per request**, OAuth for claude.ai/ChatGPT connectors a later pass.
