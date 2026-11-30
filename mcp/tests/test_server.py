@@ -72,14 +72,19 @@ def _call(name: str, arguments: dict, api_url: str = "http://127.0.0.1:1") -> di
 
 @pytest.fixture
 def api():
-    """A stub ScrapeFlow API answering GET /jobs/{id}; records each request's X-API-Key."""
+    """A stub ScrapeFlow API answering GET /jobs/j1 (404 for any other job); records each
+    request's X-API-Key."""
     seen: list[tuple[str, str | None]] = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             seen.append((self.path, self.headers.get("X-API-Key")))
-            body = json.dumps({"id": "j1", "status": "completed", "url": "https://example.com"})
-            self.send_response(200)
+            if self.path == "/jobs/j1":
+                code, body = 200, {"id": "j1", "status": "completed", "url": "https://example.com"}
+            else:
+                code, body = 404, {"detail": "Job not found"}
+            body = json.dumps(body)
+            self.send_response(code)
             self.send_header("content-type", "application/json")
             self.end_headers()
             self.wfile.write(body.encode())
@@ -116,7 +121,8 @@ def test_call_returns_the_tool_result_as_json_text(api):
 def test_unknown_tool_is_reported():
     result = _call("nope", {})["result"]
 
-    assert json.loads(result["content"][0]["text"]) == {"error": "unknown tool: nope"}
+    assert result["isError"] is True
+    assert result["content"][0]["text"] == "unknown tool: nope"
 
 
 def test_missing_required_argument_is_an_error_result():
@@ -130,3 +136,11 @@ def test_unreachable_api_is_an_error_result():
     result = _call("get_job_status", {"job_id": "j1"})["result"]
 
     assert result["isError"] is True
+
+
+def test_api_refusal_is_an_error_result_with_the_api_detail(api):
+    url, _ = api
+    result = _call("get_job_status", {"job_id": "j2"}, api_url=url)["result"]
+
+    assert result["isError"] is True
+    assert result["content"][0]["text"] == "reading job j2 failed: HTTP 404 — Job not found"

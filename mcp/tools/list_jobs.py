@@ -2,20 +2,13 @@
 list_jobs tool — paginated list of the authenticated user's jobs.
 """
 
-import structlog
-
-from client import make_client
-
-log = structlog.get_logger()
+from client import expect, make_client
 
 
 async def list_jobs(limit: int = 20, offset: int = 0) -> dict:
     async with make_client() as http:
         resp = await http.get("/jobs", params={"limit": limit, "offset": offset})
-        if resp.status_code != 200:
-            return {"error": f"request failed: {resp.status_code}"}
-
-        jobs = resp.json()
+        jobs = expect(resp, 200, "listing jobs")
         return {
             "jobs": [
                 {

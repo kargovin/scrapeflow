@@ -2671,7 +2671,7 @@ over stdio (a stub API, an unknown tool, a missing argument, an unreachable API)
 
 **Severity:** High for the MCP server (every tool fails), none for production (the MCP server is not deployed).
 **Discovered:** 2026-11-30, the first run of the real server over stdio against the compose API.
-**Status:** 🔧 open, being fixed on `develop`. Facets 1–2 fixed (`<sha1>`).
+**Status:** 🔧 open, being fixed on `develop`. Facets 1–2 fixed (`7736079`).
 
 Nothing had ever run the MCP server against the API. Its tests mock the API with answers written from the MCP's own
 assumptions, so they pass against a contract the API does not have.
@@ -2686,6 +2686,9 @@ assumptions, so they pass against a contract the API does not have.
 4. **No test against the real API.** The cause of 1–2.
 
 **Fix:** 1–2: the `X-API-Key` header, `!= 201`, the mocks corrected (201, `pending`); 6 tests fail on the old code.
+3: a failed API call raises `ApiError` (`client.expect`), which the server returns with `isError` true and the
+API's `detail` (`creating the job failed: HTTP 400 — URL resolves to a private address: 10.0.0.1`). A job that ran and
+failed is still a normal result: the call worked. An unknown tool is an error result too.
 
 ---
 

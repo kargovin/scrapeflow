@@ -9,8 +9,9 @@ import asyncio
 
 import structlog
 
-from client import make_client
+from client import expect, make_client
 from config import settings
+from tools.get_result import result_payload
 
 log = structlog.get_logger()
 
@@ -28,10 +29,7 @@ async def scrape_url(
             "/jobs",
             json={"url": url, "output_format": output_format, "engine": engine},
         )
-        if resp.status_code != 201:
-            return {"error": f"job creation failed: {resp.status_code}", "detail": resp.text}
-
-        job = resp.json()
+        job = expect(resp, 201, "creating the job")
         job_id = job["id"]
         log.info("job_submitted", job_id=job_id, url=url)
 
@@ -43,11 +41,7 @@ async def scrape_url(
             await asyncio.sleep(settings.mcp_poll_interval_seconds)
             elapsed += settings.mcp_poll_interval_seconds
 
-            poll = await http.get(f"/jobs/{job_id}")
-            if poll.status_code != 200:
-                return {"error": f"status poll failed: {poll.status_code}", "job_id": job_id}
-
-            data = poll.json()
+            data = expect(await http.get(f"/jobs/{job_id}"), 200, f"reading job {job_id}")
             status = data.get("status")
             log.debug("job_polled", job_id=job_id, status=status, elapsed=elapsed)
 
@@ -55,35 +49,9 @@ async def scrape_url(
                 continue
 
             if status == "completed":
-                result_resp = await http.get(f"/jobs/{job_id}/result")
-                if result_resp.status_code != 200:
-                    return {
-                        "job_id": job_id,
-                        "status": "completed",
-                        "error": f"result fetch failed: {result_resp.status_code}",
-                    }
-                result = result_resp.json()
-                content: str = result.get("content", "")
-                truncated = False
-                if len(content.encode()) > settings.mcp_max_content_bytes:
-                    content = content.encode()[: settings.mcp_max_content_bytes].decode(
-                        "utf-8", errors="ignore"
-                    )
-                    truncated = True
-
-                payload: dict = {
-                    "job_id": job_id,
-                    "status": "completed",
-                    "output_format": result.get("output_format"),
-                    "content": content,
-                }
-                if truncated:
-                    payload["notice"] = (
-                        f"Content truncated to {settings.mcp_max_content_bytes} bytes."
-                    )
-                if result.get("warnings"):
-                    payload["warnings"] = result["warnings"]
-                return payload
+                resp = await http.get(f"/jobs/{job_id}/result")
+                result = expect(resp, 200, f"reading job {job_id}'s result")
+                return {"job_id": job_id, "status": "completed", **result_payload(result)}
 
             return {"job_id": job_id, "status": status, "error": data.get("error")}
 

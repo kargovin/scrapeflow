@@ -13,6 +13,7 @@ from unittest.mock import patch
 import httpx
 import pytest
 
+from client import ApiError
 from tests.conftest import mock_client
 from tools.get_job_status import get_job_status
 from tools.get_result import get_result
@@ -140,15 +141,17 @@ async def test_scrape_url_failed_job():
 
 
 async def test_scrape_url_job_creation_failure():
-    """scrape_url must return an error dict when POST /jobs fails."""
+    """scrape_url must raise with the API's detail when POST /jobs fails."""
     async def _handler(req: httpx.Request) -> httpx.Response:
-        return httpx.Response(429, text="rate limited")
+        return httpx.Response(400, json={"detail": "URL resolves to a private address: 10.0.0.1"})
 
     with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        result = await scrape_url("https://example.com")
+        with pytest.raises(ApiError) as exc:
+            await scrape_url("http://10.0.0.1/")
 
-    assert "error" in result
-    assert "429" in result["error"]
+    assert str(exc.value) == (
+        "creating the job failed: HTTP 400 — URL resolves to a private address: 10.0.0.1"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -184,15 +187,13 @@ async def test_get_result_no_truncation_when_content_fits():
 
 
 async def test_get_result_not_found():
-    """get_result must return an error dict on 404."""
+    """get_result must raise on 404."""
     async def _handler(req: httpx.Request) -> httpx.Response:
-        return httpx.Response(404)
+        return httpx.Response(404, json={"detail": "Job not found"})
 
     with patch("tools.get_result.make_client", return_value=mock_client(_handler)):
-        result = await get_result(JOB_ID)
-
-    assert "error" in result
-    assert result["job_id"] == JOB_ID
+        with pytest.raises(ApiError, match=f"job {JOB_ID}'s result failed: HTTP 404 — Job not found"):
+            await get_result(JOB_ID)
 
 
 # ---------------------------------------------------------------------------
@@ -215,15 +216,13 @@ async def test_get_job_status_returns_key_fields():
 
 
 async def test_get_job_status_not_found():
-    """get_job_status must return an error dict on 404."""
+    """get_job_status must raise on 404."""
     async def _handler(req: httpx.Request) -> httpx.Response:
-        return httpx.Response(404)
+        return httpx.Response(404, json={"detail": "Job not found"})
 
     with patch("tools.get_job_status.make_client", return_value=mock_client(_handler)):
-        result = await get_job_status(JOB_ID)
-
-    assert "error" in result
-    assert result["job_id"] == JOB_ID
+        with pytest.raises(ApiError, match="HTTP 404 — Job not found"):
+            await get_job_status(JOB_ID)
 
 
 # ---------------------------------------------------------------------------
@@ -265,11 +264,10 @@ async def test_list_jobs_passes_limit_and_offset():
 
 
 async def test_list_jobs_api_error():
-    """list_jobs must return an error dict on API failure."""
+    """list_jobs must raise on API failure, also when the body is not JSON."""
     async def _handler(req: httpx.Request) -> httpx.Response:
-        return httpx.Response(500)
+        return httpx.Response(500, text="Internal Server Error")
 
     with patch("tools.list_jobs.make_client", return_value=mock_client(_handler)):
-        result = await list_jobs()
-
-    assert "error" in result
+        with pytest.raises(ApiError, match="^listing jobs failed: HTTP 500$"):
+            await list_jobs()

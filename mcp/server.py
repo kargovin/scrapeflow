@@ -19,6 +19,7 @@ import structlog
 from mcp.server import Server
 from mcp.server.context import ServerRequestContext
 
+from client import ApiError
 from tools.get_job_status import get_job_status
 from tools.get_result import get_result
 from tools.list_jobs import list_jobs
@@ -138,7 +139,7 @@ async def _run_tool(name: str, arguments: dict[str, Any]) -> dict:
             limit=arguments.get("limit", 20),
             offset=arguments.get("offset", 0),
         )
-    return {"error": f"unknown tool: {name}"}
+    raise ApiError(f"unknown tool: {name}")
 
 
 async def handle_call_tool(
@@ -155,6 +156,8 @@ async def handle_call_tool(
             return _error(f"Input validation error: {exc.message}")
     try:
         result = await _run_tool(name, arguments)
+    except ApiError as exc:
+        return _error(str(exc))
     except Exception as exc:
         log.exception("tool_failed", tool=name)
         return _error(str(exc))
