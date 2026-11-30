@@ -177,7 +177,7 @@
 | Q.5 | Monitor tools (read + Check now) and `list_approvals` | ✅ Built 2026-11-30 (`f66a003`). `check_monitor_now` reuses the run wait; a test pins that `list_approvals` is the only approval tool (owner: only a person answers) |
 | Q.6 | Hosted mode: `server.py --http` | ✅ Built 2026-11-30 (`be8bc92`). Streamable HTTP at `/mcp`, stateless + JSON responses; `RequireKey` 401s a request with no key; the key from `X-API-Key` or `Authorization: Bearer`; `/healthz`; starlette + uvicorn declared. `mcp-live.sh` runs the live suite over stdio **and** through the runtime image's `--http` |
 | Q.7 | CI image + infra manifests | ✅ Built 2026-11-30 (`e144010` CI job `build-mcp`; infra written, **uncommitted** until the image tag exists — `app/mcp.yaml`, `app/mcp-networkpolicy.yaml`, the `/mcp` ingress path, image automation; kustomize + server dry run clean). Docs `8c2f737` (`docs/guides/mcp-guide.md`) |
-| Q.8 | 🚀 Release Q | ⬜ The owner's — runbook in the Q.8 section |
+| Q.8 | 🚀 Release Q | 🚀 **RELEASED 2026-12-01** (`main` `5e3e461..87cb318`; api image + the new mcp image; infra `776831b`; no migration). Steps 0–2 and 3.1 ✅ (record in the Q.8 section); **3.2–3.4 need the owner's own API key** — open |
 | **Y** | **Job-lane leftovers** (ADR-016 §14) | |
 | Y.1 | Release A — stop using: crawl `schedule_cron` refused, `content_hash` unwritten, four columns unmapped (rides J-a) | ✅ Built 2026-11-18 (`8774907`; **released 2026-11-18** with J.2) — prod count of crawls with `schedule_cron`: **0** |
 | Y.2 | Release B — drop the four columns, delete `core/diff.py` (rides K) | ✅ **Released 2026-11-19 (K.4, `a10f698..c46edb4`)**; built 2026-11-19 (`8ddd7cc`; migration 4.11 `c23f1f27522b`, applied in prod). Round trip clean; `alembic check` shows only the dedup false positive; `grep` finds no reader (the `ScrapeOutput.content_hash` contract field stays — workflow histories decode it). Three Y.1 tests that read the columns directly now assert the reads only |
@@ -5131,6 +5131,14 @@ behaviour) and the new **mcp** image; then the infra commit. No migration, no pa
 
 **Rollback:** revert the infra commit (the MCP Deployment and the `/mcp` path go; nothing else reads them). The api
 change is additive — re-tag only if the catalog itself misbehaves.
+
+**Release record (2026-12-01, run in session at the owner's word "lets do the release"):**
+- **Step 0:** rollback tag, api + workflow worker `k4rth/scrapeflow-api:main-1796060295-5e3e461fced2aaf303f1569bdf987a730d25ec79`.
+- **Step 1:** `main` `5e3e461..87cb318`; CI `46486104641` — `replay`, `build-api`, `build-mcp` (tests, then push) green, the worker builds skipped. Flux `1255784` moved api + workflow worker to `main-1796063829-87cb318…`; both rolled out (api 2/2).
+- **Step 2:** infra `776831b` with the mcp tag `main-1796063827-87cb3188775fcbcd7e3fb0dfafbcff970fa22f32` (rebased on Flux's `1255784`; kustomize + server dry run clean). `scrapeflow-mcp` 1/1.
+- **Step 3.1 ✅** `POST /mcp` with no key → `401`, `WWW-Authenticate: Bearer realm="scrapeflow"`, the JSON error naming both headers.
+- **Beyond 3.1, with a bogus key (no account touched):** a full MCP session over the public URL — `initialize` (server `scrapeflow`), `tools/list` **26 tools**, `list_jobs` → tool error `listing jobs failed: HTTP 401 — Invalid or revoked API key`, the API's own answer. So Traefik → `/mcp` → the MCP pod → the api pods works and the NetworkPolicy admits it; the pod logged the call.
+- **Steps 3.2–3.4 — open, the owner's:** with a real key, `claude mcp add …` → 26 tools; a scrape, a pipeline run, a monitor's history; the SPA pipeline editor.
 
 ---
 
