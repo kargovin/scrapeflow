@@ -144,3 +144,12 @@ def test_api_refusal_is_an_error_result_with_the_api_detail(api):
 
     assert result["isError"] is True
     assert result["content"][0]["text"] == "reading job j2 failed: HTTP 404 — Job not found"
+
+
+def test_an_undeclared_argument_is_an_error_result():
+    result = _call("get_job_status", {"job_id": "j1", "verbose": True})["result"]
+
+    assert result["isError"] is True
+    assert "Additional properties are not allowed ('verbose' was unexpected)" in (
+        result["content"][0]["text"]
+    )

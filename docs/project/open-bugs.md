@@ -2671,7 +2671,7 @@ over stdio (a stub API, an unknown tool, a missing argument, an unreachable API)
 
 **Severity:** High for the MCP server (every tool fails), none for production (the MCP server is not deployed).
 **Discovered:** 2026-11-30, the first run of the real server over stdio against the compose API.
-**Status:** ✅ **FIXED 2026-11-30** — local, on `develop` (`7736079`, `14f0387`, `<sha3>`); nothing to release (the MCP
+**Status:** ✅ **FIXED 2026-11-30** — local, on `develop` (`7736079`, `14f0387`, `a21fa4b`); nothing to release (the MCP
 server runs on the user's machine).
 
 Nothing had ever run the MCP server against the API. Its tests mock the API with answers written from the MCP's own

@@ -1,24 +1,18 @@
 """
 Integration tests for MCP tools against a mocked ScrapeFlow API.
 
-Each test patches `make_client` in the specific tool module it exercises
-(not in `client`) — that's where the name is bound after `from client import make_client`.
+Each test hands the tool an Api over a mock transport.
 
 HTTP calls are intercepted via a custom AsyncBaseTransport. No live server needed.
 """
 
 import uuid
-from unittest.mock import patch
-
 import httpx
 import pytest
 
-from client import ApiError
+from client import Api, ApiError
 from tests.conftest import mock_client
-from tools.get_job_status import get_job_status
-from tools.get_result import get_result
-from tools.list_jobs import list_jobs
-from tools.scrape_url import scrape_url
+from tools.jobs import get_job_status, get_result, list_jobs, scrape_url
 
 JOB_ID = str(uuid.uuid4())
 
@@ -63,8 +57,7 @@ async def test_scrape_url_polls_until_completed():
             return httpx.Response(200, json=_RESULT)
         return httpx.Response(404)
 
-    with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        result = await scrape_url("https://example.com")
+    result = await scrape_url(Api(mock_client(_handler)), "https://example.com")
 
     assert result["status"] == "completed"
     assert result["job_id"] == JOB_ID
@@ -83,8 +76,7 @@ async def test_scrape_url_truncates_large_content():
             return httpx.Response(200, json=_RESULT)
         return httpx.Response(404)
 
-    with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        result = await scrape_url("https://example.com")
+    result = await scrape_url(Api(mock_client(_handler)), "https://example.com")
 
     # conftest patches mcp_max_content_bytes=100; content is 200 bytes
     assert len(result["content"].encode()) <= 100
@@ -99,8 +91,7 @@ async def test_scrape_url_no_wait_returns_job_id_immediately():
             return httpx.Response(201, json=_JOB_PENDING)
         return httpx.Response(404)  # should never be reached
 
-    with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        result = await scrape_url("https://example.com", wait_for_result=False)
+    result = await scrape_url(Api(mock_client(_handler)), "https://example.com", wait_for_result=False)
 
     assert result["job_id"] == JOB_ID
     assert "content" not in result
@@ -118,8 +109,7 @@ async def test_scrape_url_returns_timeout_when_never_completes(monkeypatch):
             return httpx.Response(201, json=_JOB_PENDING)
         return httpx.Response(200, json=_JOB_PENDING)  # always pending
 
-    with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        result = await scrape_url("https://example.com")
+    result = await scrape_url(Api(mock_client(_handler)), "https://example.com")
 
     assert result["status"] == "timeout"
     assert "notice" in result
@@ -133,8 +123,7 @@ async def test_scrape_url_failed_job():
             return httpx.Response(201, json=_JOB_PENDING)
         return httpx.Response(200, json=_JOB_FAILED)
 
-    with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        result = await scrape_url("https://example.com")
+    result = await scrape_url(Api(mock_client(_handler)), "https://example.com")
 
     assert result["status"] == "failed"
     assert result["error"] == "connection refused"
@@ -145,9 +134,8 @@ async def test_scrape_url_job_creation_failure():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(400, json={"detail": "URL resolves to a private address: 10.0.0.1"})
 
-    with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
-        with pytest.raises(ApiError) as exc:
-            await scrape_url("http://10.0.0.1/")
+    with pytest.raises(ApiError) as exc:
+        await scrape_url(Api(mock_client(_handler)), "http://10.0.0.1/")
 
     assert str(exc.value) == (
         "creating the job failed: HTTP 400 — URL resolves to a private address: 10.0.0.1"
@@ -164,8 +152,7 @@ async def test_get_result_truncates_and_adds_notice():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=_RESULT)
 
-    with patch("tools.get_result.make_client", return_value=mock_client(_handler)):
-        result = await get_result(JOB_ID)
+    result = await get_result(Api(mock_client(_handler)), JOB_ID)
 
     assert len(result["content"].encode()) <= 100
     assert "notice" in result
@@ -179,8 +166,7 @@ async def test_get_result_no_truncation_when_content_fits():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=small_result)
 
-    with patch("tools.get_result.make_client", return_value=mock_client(_handler)):
-        result = await get_result(JOB_ID)
+    result = await get_result(Api(mock_client(_handler)), JOB_ID)
 
     assert result["content"] == "hello"
     assert "notice" not in result
@@ -191,9 +177,8 @@ async def test_get_result_not_found():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"detail": "Job not found"})
 
-    with patch("tools.get_result.make_client", return_value=mock_client(_handler)):
-        with pytest.raises(ApiError, match=f"job {JOB_ID}'s result failed: HTTP 404 — Job not found"):
-            await get_result(JOB_ID)
+    with pytest.raises(ApiError, match=f"job {JOB_ID}'s result failed: HTTP 404 — Job not found"):
+        await get_result(Api(mock_client(_handler)), JOB_ID)
 
 
 # ---------------------------------------------------------------------------
@@ -206,8 +191,7 @@ async def test_get_job_status_returns_key_fields():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=_JOB_DONE)
 
-    with patch("tools.get_job_status.make_client", return_value=mock_client(_handler)):
-        result = await get_job_status(JOB_ID)
+    result = await get_job_status(Api(mock_client(_handler)), JOB_ID)
 
     assert result["status"] == "completed"
     assert result["job_id"] == JOB_ID
@@ -220,9 +204,8 @@ async def test_get_job_status_not_found():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"detail": "Job not found"})
 
-    with patch("tools.get_job_status.make_client", return_value=mock_client(_handler)):
-        with pytest.raises(ApiError, match="HTTP 404 — Job not found"):
-            await get_job_status(JOB_ID)
+    with pytest.raises(ApiError, match="HTTP 404 — Job not found"):
+        await get_job_status(Api(mock_client(_handler)), JOB_ID)
 
 
 # ---------------------------------------------------------------------------
@@ -238,8 +221,7 @@ async def test_list_jobs_returns_job_summaries():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=jobs_response)
 
-    with patch("tools.list_jobs.make_client", return_value=mock_client(_handler)):
-        result = await list_jobs()
+    result = await list_jobs(Api(mock_client(_handler)))
 
     assert result["count"] == 2
     assert result["offset"] == 0
@@ -256,8 +238,7 @@ async def test_list_jobs_passes_limit_and_offset():
         received_params["offset"] = req.url.params.get("offset")
         return httpx.Response(200, json=[])
 
-    with patch("tools.list_jobs.make_client", return_value=mock_client(_handler)):
-        await list_jobs(limit=5, offset=10)
+    await list_jobs(Api(mock_client(_handler)), limit=5, offset=10)
 
     assert received_params["limit"] == "5"
     assert received_params["offset"] == "10"
@@ -268,6 +249,5 @@ async def test_list_jobs_api_error():
     async def _handler(req: httpx.Request) -> httpx.Response:
         return httpx.Response(500, text="Internal Server Error")
 
-    with patch("tools.list_jobs.make_client", return_value=mock_client(_handler)):
-        with pytest.raises(ApiError, match="^listing jobs failed: HTTP 500$"):
-            await list_jobs()
+    with pytest.raises(ApiError, match="^listing jobs failed: HTTP 500$"):
+        await list_jobs(Api(mock_client(_handler)))
