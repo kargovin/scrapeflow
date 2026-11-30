@@ -171,7 +171,7 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ## Current state — Dependabot minor bumps RELEASED, 2026-11-30 *(clock)*
 
-🚀 **RELEASED 2026-11-30** — `main` `3dc7c78..c134d79`; CI built api (replay passed), http, playwright, llm and delivery images; all six Deployments rolled out, every new pod started its Temporal worker with no error in its log. Dependabot began closing the 21 PRs at once. **Deployed code is `c134d79`.** Owner checks: one http job, one playwright job, a pipeline with an LLM block.
+🚀 **RELEASED 2026-11-30** — `main` `3dc7c78..c134d79`; CI built api (replay passed), http, playwright, llm and delivery images; all six Deployments rolled out, every new pod started its Temporal worker with no error in its log. Dependabot began closing the 21 PRs at once. **Deployed code is `c134d79`.** Owner checks ✅ 2026-11-30: an http job and a playwright job completed; the LLM pipeline's run reached prod (scrape block done) but the owner's Modal endpoint had no L4 GPU to schedule on — owner marked the LLM check complete on that and on the compose pipeline gate (openai 3.57 against the stub LLM). Remaining check pipeline `dep-bump-check` is the owner's to delete.
 
 **Build record:** (owner: "lets do the dependabot minor bumps"). 21 of the 26 open PRs, applied on `develop`
 per manifest instead of merging the PRs (they target `main` and conflict on lockfiles; Dependabot closes them once
