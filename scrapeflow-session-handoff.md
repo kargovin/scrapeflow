@@ -201,6 +201,20 @@ Built on `develop`, unreleased. One commit + one check per PR, in the owner's or
   in headless Chrome: the editor renders, the JSON worker marks `{"a": 1,, }` within 200 ms, no page errors.
   `@monaco-editor/react` 4.7.0 peers `>= 0.25 < 1`. **Owner check:** open a pipeline's JSON editor and a result's
   HTML view in the SPA (`npm run dev`, or after release) — syntax colours, an error marker on bad JSON.
+- ✅ **#15 React 18.3.1 → 19.3.1 + #3 TypeScript 5.9.3 → 7.0.2**, one commit `9b361ea` (react, react-dom,
+  @types/react 19.3.3, @types/react-dom 19.3.0, typescript). No source or tsconfig change was needed. Every React-side
+  library already accepted React 19 (Clerk's peer range `~19.3.0-0`, React Query `^18||^19`, react-markdown and
+  react-router `>=18`, `@monaco-editor/react` `^19`); `npm ci` gives no peer warnings. **Checks:** `tsc -b && vite build`
+  clean on local Node 25 and in the Dockerfile's `node:20-slim` stage. TS 7 really type-checks: two planted errors fail
+  it, a plain type mismatch and `useRef<number>()` with no argument (which only React 19's types reject). The built
+  SPA in headless Chrome (`vite preview`, the dev Clerk key) behaves the same as the React 18 build: Clerk loads,
+  `/app/dashboard/pipelines` redirects to `/sign-in`, which renders, with the same one CSP console note on both.
+  **Not tested: any signed-in page** (needs a login). **Owner check:** sign in and click through the dashboard (jobs, a job's result, pipelines + the JSON
+  editor, monitors, destinations, approvals) and the admin pages.
+- 📋 **Release of the majors (the owner's):** `develop` → `main`: **llm-worker image** (#25) + **api image** (the SPA,
+  #35 + #15/#3); no migration, no infra change. MCP (#27, BUG-036) isn't deployed. Checks: the anthropic probe with
+  a fake key → 401; the SPA click-through, including the JSON editor's error marker. Rollback: re-tag. Dependabot should then close
+  #3, #15, #25, #27, #35.
 - New minor PRs since the bump: #30 openai 3.60 (llm-worker), #34 temporalio 1.37 (playwright-worker). #11/#12/#14/#16
   shipped in `c134d79` but were still open on 2026-11-30.
 - 📋 **Release (the owner's), when the majors are done or per PR:** `develop` → `main`. For #25 that's the
