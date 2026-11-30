@@ -6,9 +6,9 @@
 // and point the loader at that local copy.
 import { loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
-import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
-import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker'
-import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker'
+import editorWorker from 'monaco-editor/editor/editor.worker?worker'
+import htmlWorker from 'monaco-editor/language/html/html.worker?worker'
+import jsonWorker from 'monaco-editor/language/json/json.worker?worker'
 
 // Vite resolves each `?worker` import to a constructor that spins up a bundled
 // worker chunk. Markdown has no dedicated language worker — it falls back to the
