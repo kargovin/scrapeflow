@@ -169,7 +169,7 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Dependabot majors RELEASED, 2026-11-30 *(clock)*
+## Current state — Dependabot majors + minors RELEASED, 2026-11-30 *(clock)*
 
 🚀 **RELEASED 2026-11-30** — `main` `c134d79..80ad2c8`; api + llm-worker images (the workflow worker rolls with the api
 image), no migration, no infra change. **Deployed code is `80ad2c8`.** Owner checks ✅: the prod `probe_llm` with a
@@ -186,7 +186,8 @@ fake Anthropic key → 401; the signed-in SPA click-through works. Infra `841be8
   compose with the three rebuilt workers: `scripts.egress_gate` PASS on both engines, `scripts.pipeline_gate` GATE
   PASSED. #7/#10/#11/#12/#14/#16 are stale: `main` already has their versions. ⚠️ The 2026-11-29 minor bumps
   moved only the locks; those floors are still the old ones (e.g. `temporalio>=1.33.0` in api/llm/delivery).
-- 📋 **Next release (the owner's):** `develop` → `main`: **api** (`24f1dc0`, the Clerk prop), **llm-worker**,
+- 🚀 **RELEASED 2026-11-30 — `main` `80ad2c8..3ae4a1e`, owner verified everything below. Deployed code is `3ae4a1e`.** Dependabot closed #4, #30, #34; the stale #7/#10/#11/#12/#16 were still open afterwards (#14 had closed). Runbook as run:
+  `develop` → `main`: **api** (`24f1dc0`, the Clerk prop), **llm-worker**,
   **playwright-worker**, **http-worker** images; no migration, no infra change. Checks: one http and one playwright job
   complete; `probe_llm` with a fake key on `--provider openai_compatible --base-url https://api.openai.com/v1 --model
   gpt-4o-mini` → 401 (the openai SDK path); after a hard refresh, no Clerk `afterSignInUrl` warning in the console,
