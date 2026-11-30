@@ -178,3 +178,52 @@ async def test_author_run_and_read_a_pipeline():
         is_error, text = await call(s, "list_pipelines", {"limit": 200})
         assert not is_error, text
         assert name in {p["name"] for p in json.loads(text)["pipelines"]}
+
+
+async def test_a_batch_and_its_items():
+    urls = [PAGE, PAGE + "?second"]
+    async with session() as s:
+        is_error, text = await call(s, "scrape_urls", {"urls": urls, "output_format": "markdown"})
+        assert not is_error, text
+        batch = json.loads(text)
+        assert (batch["status"], batch["total"], batch["completed"]) == ("completed", 2, 2), batch
+        assert sorted(i["url"] for i in batch["items"]) == sorted(urls)
+
+        item = batch["items"][0]
+        args = {"batch_id": batch["batch_id"], "item_id": item["item_id"]}
+        is_error, text = await call(s, "get_batch_item_result", args)
+        assert not is_error, text
+        assert "Example Domain" in json.loads(text)["content"]
+
+        is_error, text = await call(s, "get_batch", {"batch_id": batch["batch_id"], "limit": 1})
+        assert not is_error, text
+        assert len(json.loads(text)["items"]) == 1
+
+        is_error, text = await call(s, "list_batches", {})
+        assert not is_error, text
+        assert batch["batch_id"] in {b["batch_id"] for b in json.loads(text)["batches"]}
+
+
+async def test_a_crawl_and_its_pages():
+    args = {"seed_url": PAGE, "max_depth": 1, "max_pages": 1, "wait_for_result": True}
+    async with session() as s:
+        is_error, text = await call(s, "crawl_site", args)
+        assert not is_error, text
+        crawl = json.loads(text)
+        assert crawl["status"] == "completed", crawl
+        assert [p["status"] for p in crawl["pages"]] == ["completed"]
+
+        page = {"crawl_id": crawl["crawl_id"], "page_id": crawl["pages"][0]["page_id"]}
+        is_error, text = await call(s, "get_crawl_page_result", page)
+        assert not is_error, text
+        assert "Example Domain" in json.loads(text)["content"]
+
+        is_error, text = await call(
+            s, "get_crawl", {"crawl_id": crawl["crawl_id"], "status": "completed"}
+        )
+        assert not is_error, text
+        assert json.loads(text)["total_completed"] == 1
+
+        is_error, text = await call(s, "list_crawls", {})
+        assert not is_error, text
+        assert crawl["crawl_id"] in {c["crawl_id"] for c in json.loads(text)["crawls"]}
