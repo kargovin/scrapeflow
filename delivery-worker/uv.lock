@@ -517,21 +517,21 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiohttp", specifier = ">=3.10.0" },
-    { name = "aiosmtplib", specifier = ">=5.1.0" },
+    { name = "aiohttp", specifier = ">=3.14.5" },
+    { name = "aiosmtplib", specifier = ">=5.1.3" },
     { name = "asyncpg", specifier = ">=0.32.0,<0.33" },
-    { name = "cryptography", specifier = ">=42.0.0" },
-    { name = "miniopy-async", specifier = ">=1.23.0" },
-    { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "pydantic-settings", specifier = ">=2.3.0" },
-    { name = "structlog", specifier = ">=24.0.0" },
-    { name = "temporalio", specifier = ">=1.33.0" },
+    { name = "cryptography", specifier = ">=50.0.2" },
+    { name = "miniopy-async", specifier = ">=1.23.6" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pydantic-settings", specifier = ">=2.16.3" },
+    { name = "structlog", specifier = ">=26.1.0" },
+    { name = "temporalio", specifier = ">=1.36.1" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest", specifier = ">=8.0.0" },
-    { name = "pytest-asyncio", specifier = ">=0.23.0" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pytest-asyncio", specifier = ">=1.5.0" },
 ]
 
 [[package]]
