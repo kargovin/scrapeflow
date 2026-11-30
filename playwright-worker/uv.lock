@@ -892,24 +892,24 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiohttp", specifier = ">=3.9.0" },
-    { name = "beautifulsoup4", specifier = ">=4.12.0" },
-    { name = "cryptography", specifier = ">=41.0.0" },
-    { name = "httpx", specifier = ">=0.27.0" },
-    { name = "markdownify", specifier = ">=0.12.0" },
-    { name = "miniopy-async", specifier = ">=1.21.0" },
-    { name = "patchright", specifier = ">=1.44.0" },
-    { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "pydantic-settings", specifier = ">=2.3.0" },
-    { name = "structlog", specifier = ">=24.0.0" },
+    { name = "aiohttp", specifier = ">=3.14.5" },
+    { name = "beautifulsoup4", specifier = ">=4.15.0" },
+    { name = "cryptography", specifier = ">=50.0.2" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "markdownify", specifier = ">=1.2.3" },
+    { name = "miniopy-async", specifier = ">=1.23.6" },
+    { name = "patchright", specifier = ">=1.63.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pydantic-settings", specifier = ">=2.16.3" },
+    { name = "structlog", specifier = ">=26.1.0" },
     { name = "temporalio", specifier = ">=1.37.0" },
-    { name = "xxhash", specifier = ">=3.0.0" },
+    { name = "xxhash", specifier = ">=4.0.1" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest", specifier = ">=8.0.0" },
-    { name = "pytest-asyncio", specifier = ">=0.23.0" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pytest-asyncio", specifier = ">=1.5.0" },
 ]
 
 [[package]]
