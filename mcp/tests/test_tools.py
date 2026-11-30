@@ -21,9 +21,9 @@ from tools.scrape_url import scrape_url
 
 JOB_ID = str(uuid.uuid4())
 
-_JOB_QUEUED = {
+_JOB_PENDING = {
     "id": JOB_ID,
-    "status": "queued",
+    "status": "pending",
     "url": "https://example.com",
     "output_format": "html",
     "engine": "http",
@@ -31,8 +31,8 @@ _JOB_QUEUED = {
     "completed_at": None,
     "error": None,
 }
-_JOB_DONE = {**_JOB_QUEUED, "status": "completed", "completed_at": "2026-01-01T00:01:00Z"}
-_JOB_FAILED = {**_JOB_QUEUED, "status": "failed", "error": "connection refused"}
+_JOB_DONE = {**_JOB_PENDING, "status": "completed", "completed_at": "2026-01-01T00:01:00Z"}
+_JOB_FAILED = {**_JOB_PENDING, "status": "failed", "error": "connection refused"}
 # 200 bytes of "A" — exceeds the conftest-patched limit of 100 bytes
 _RESULT = {
     "content": "A" * 200,
@@ -54,10 +54,10 @@ async def test_scrape_url_polls_until_completed():
     async def _handler(req: httpx.Request) -> httpx.Response:
         nonlocal poll_count
         if req.method == "POST" and req.url.path == "/jobs":
-            return httpx.Response(200, json=_JOB_QUEUED)
+            return httpx.Response(201, json=_JOB_PENDING)
         if req.method == "GET" and req.url.path == f"/jobs/{JOB_ID}":
             poll_count += 1
-            return httpx.Response(200, json=_JOB_QUEUED if poll_count == 1 else _JOB_DONE)
+            return httpx.Response(200, json=_JOB_PENDING if poll_count == 1 else _JOB_DONE)
         if req.method == "GET" and req.url.path == f"/jobs/{JOB_ID}/result":
             return httpx.Response(200, json=_RESULT)
         return httpx.Response(404)
@@ -75,7 +75,7 @@ async def test_scrape_url_truncates_large_content():
     """scrape_url must truncate content over mcp_max_content_bytes and add a notice."""
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
-            return httpx.Response(200, json=_JOB_QUEUED)
+            return httpx.Response(201, json=_JOB_PENDING)
         if req.url.path == f"/jobs/{JOB_ID}":
             return httpx.Response(200, json=_JOB_DONE)
         if req.url.path == f"/jobs/{JOB_ID}/result":
@@ -95,7 +95,7 @@ async def test_scrape_url_no_wait_returns_job_id_immediately():
     """scrape_url with wait_for_result=False must return before polling starts."""
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
-            return httpx.Response(200, json=_JOB_QUEUED)
+            return httpx.Response(201, json=_JOB_PENDING)
         return httpx.Response(404)  # should never be reached
 
     with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
@@ -114,8 +114,8 @@ async def test_scrape_url_returns_timeout_when_never_completes(monkeypatch):
 
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
-            return httpx.Response(200, json=_JOB_QUEUED)
-        return httpx.Response(200, json=_JOB_QUEUED)  # always queued
+            return httpx.Response(201, json=_JOB_PENDING)
+        return httpx.Response(200, json=_JOB_PENDING)  # always pending
 
     with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):
         result = await scrape_url("https://example.com")
@@ -129,7 +129,7 @@ async def test_scrape_url_failed_job():
     """scrape_url must return status=failed and the error field when a job fails."""
     async def _handler(req: httpx.Request) -> httpx.Response:
         if req.method == "POST":
-            return httpx.Response(200, json=_JOB_QUEUED)
+            return httpx.Response(201, json=_JOB_PENDING)
         return httpx.Response(200, json=_JOB_FAILED)
 
     with patch("tools.scrape_url.make_client", return_value=mock_client(_handler)):

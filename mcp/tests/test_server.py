@@ -72,12 +72,12 @@ def _call(name: str, arguments: dict, api_url: str = "http://127.0.0.1:1") -> di
 
 @pytest.fixture
 def api():
-    """A stub ScrapeFlow API answering GET /jobs/{id}; records each request's Authorization."""
+    """A stub ScrapeFlow API answering GET /jobs/{id}; records each request's X-API-Key."""
     seen: list[tuple[str, str | None]] = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            seen.append((self.path, self.headers.get("Authorization")))
+            seen.append((self.path, self.headers.get("X-API-Key")))
             body = json.dumps({"id": "j1", "status": "completed", "url": "https://example.com"})
             self.send_response(200)
             self.send_header("content-type", "application/json")
@@ -110,7 +110,7 @@ def test_call_returns_the_tool_result_as_json_text(api):
     result = reply["result"]
     assert not result.get("isError")
     assert json.loads(result["content"][0]["text"])["status"] == "completed"
-    assert seen == [("/jobs/j1", "Bearer test-key")]
+    assert seen == [("/jobs/j1", "test-key")]
 
 
 def test_unknown_tool_is_reported():

@@ -2667,6 +2667,28 @@ over stdio (a stub API, an unknown tool, a missing argument, an unreachable API)
 
 ---
 
+## BUG-037 — The MCP server has never completed a call against the real API
+
+**Severity:** High for the MCP server (every tool fails), none for production (the MCP server is not deployed).
+**Discovered:** 2026-11-30, the first run of the real server over stdio against the compose API.
+**Status:** 🔧 open, being fixed on `develop`. Facets 1–2 fixed (`<sha1>`).
+
+Nothing had ever run the MCP server against the API. Its tests mock the API with answers written from the MCP's own
+assumptions, so they pass against a contract the API does not have.
+
+1. **Wrong auth header.** `client.py` sent the key as `Authorization: Bearer <key>`. The API reads API keys from
+   `X-API-Key`; a Bearer token goes to Clerk as a JWT. Every call returned `401 TokenVerificationErrorReason.TOKEN_INVALID`.
+2. **`scrape_url` treated the 201 from `POST /jobs` as a failure.** It checked `!= 200`. The job is created and runs
+   (and counts against the user's quota), and the tool answers `job creation failed: 201`, so an agent retries and
+   creates duplicates. The mocks answered the POST with 200 and used a `queued` status the API never returns.
+3. **Failures are returned as successes.** Every tool reports an API error as an `{"error": …}` dict, and the server
+   sends it with `isError` false, so the calling model is told the call worked (a 401, a 422, an SSRF refusal alike).
+4. **No test against the real API.** The cause of 1–2.
+
+**Fix:** 1–2: the `X-API-Key` header, `!= 201`, the mocks corrected (201, `pending`); 6 tests fail on the old code.
+
+---
+
 ## BUG-006 addendum (2026-09-04) — the coverage gap produced a concrete outage
 
 Filed against BUG-006 rather than separately: this is not a new bug, it is the first realised

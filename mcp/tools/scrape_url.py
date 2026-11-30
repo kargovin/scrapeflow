@@ -28,7 +28,7 @@ async def scrape_url(
             "/jobs",
             json={"url": url, "output_format": output_format, "engine": engine},
         )
-        if resp.status_code != 200:
+        if resp.status_code != 201:
             return {"error": f"job creation failed: {resp.status_code}", "detail": resp.text}
 
         job = resp.json()
