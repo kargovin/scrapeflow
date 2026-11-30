@@ -1,7 +1,9 @@
-"""The real server, driven by a real MCP client over stdio, against a running ScrapeFlow API.
+"""The real server, driven by a real MCP client, against a running ScrapeFlow API.
 
 Skipped unless MCP_LIVE_API_URL and MCP_LIVE_API_KEY are set; scripts/mcp-live.sh sets them
-against compose. The mocks in test_tools.py cannot catch a contract the API does not have (BUG-037).
+against compose. Over stdio by default; with MCP_LIVE_HTTP_URL, through a hosted server there
+(python server.py --http). The mocks in test_tools.py cannot catch a contract the API does not
+have (BUG-037).
 """
 
 import json
@@ -12,12 +14,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
+import httpx2
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.client.streamable_http import streamable_http_client
 
 API_URL = os.environ.get("MCP_LIVE_API_URL")
 API_KEY = os.environ.get("MCP_LIVE_API_KEY")
+HTTP_URL = os.environ.get("MCP_LIVE_HTTP_URL")
 SERVER = Path(__file__).resolve().parent.parent / "server.py"
 # A page every engine can fetch through the compose egress proxy.
 PAGE = os.environ.get("MCP_LIVE_PAGE", "https://example.com/")
@@ -28,11 +33,19 @@ pytestmark = pytest.mark.skipif(
 
 
 @asynccontextmanager
-async def session():
+async def session(api_key: str | None = None):
+    api_key = api_key or API_KEY
+    if HTTP_URL:
+        async with httpx2.AsyncClient(headers={"X-API-Key": api_key}, timeout=300) as http:
+            async with streamable_http_client(f"{HTTP_URL}/mcp", http_client=http) as (r, w):
+                async with ClientSession(r, w) as s:
+                    await s.initialize()
+                    yield s
+        return
     params = StdioServerParameters(
         command=sys.executable,
         args=[str(SERVER)],
-        env={"SCRAPEFLOW_API_URL": API_URL, "SCRAPEFLOW_API_KEY": API_KEY},
+        env={"SCRAPEFLOW_API_URL": API_URL, "SCRAPEFLOW_API_KEY": api_key},
     )
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as s:
@@ -95,15 +108,8 @@ async def test_api_refusals_are_tool_errors():
 
 
 async def test_a_wrong_key_is_a_tool_error():
-    params = StdioServerParameters(
-        command=sys.executable,
-        args=[str(SERVER)],
-        env={"SCRAPEFLOW_API_URL": API_URL, "SCRAPEFLOW_API_KEY": "sf_not_a_key"},
-    )
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as s:
-            await s.initialize()
-            is_error, text = await call(s, "list_jobs", {})
+    async with session("sf_not_a_key") as s:
+        is_error, text = await call(s, "list_jobs", {})
 
     assert is_error is True
     assert text.startswith("listing jobs failed: HTTP 401")

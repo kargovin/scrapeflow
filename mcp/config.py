@@ -11,5 +11,9 @@ class Settings(BaseSettings):
     mcp_max_wait_seconds: float = 120.0
     mcp_max_content_bytes: int = 51200  # 50 KB
 
+    # The hosted server (python server.py --http).
+    mcp_http_host: str = "0.0.0.0"
+    mcp_http_port: int = 8080
+
 
 settings = Settings()

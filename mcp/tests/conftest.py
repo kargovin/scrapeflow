@@ -9,6 +9,10 @@ import os
 
 os.environ.setdefault("SCRAPEFLOW_API_KEY", "test-key")
 
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import httpx
 import pytest
 
@@ -39,3 +43,31 @@ def fast_polling(monkeypatch):
     monkeypatch.setattr(cfg_module.settings, "mcp_poll_interval_seconds", 0.01)
     monkeypatch.setattr(cfg_module.settings, "mcp_max_wait_seconds", 5.0)
     monkeypatch.setattr(cfg_module.settings, "mcp_max_content_bytes", 100)
+
+
+@pytest.fixture
+def api():
+    """A stub ScrapeFlow API answering GET /jobs/j1 (404 for any other job); records each
+    request's X-API-Key."""
+    seen: list[tuple[str, str | None]] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append((self.path, self.headers.get("X-API-Key")))
+            if self.path == "/jobs/j1":
+                code, body = 200, {"id": "j1", "status": "completed", "url": "https://example.com"}
+            else:
+                code, body = 404, {"detail": "Job not found"}
+            body = json.dumps(body)
+            self.send_response(code)
+            self.send_header("content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", seen
+    server.shutdown()

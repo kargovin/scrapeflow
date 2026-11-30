@@ -4,11 +4,8 @@ import json
 import os
 import subprocess
 import sys
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-import pytest
 
 import tools  # noqa: F401
 from tools.registry import TOOLS
@@ -71,34 +68,6 @@ def _call(name: str, arguments: dict, api_url: str = "http://127.0.0.1:1") -> di
         "params": {"name": name, "arguments": arguments},
     }
     return _rpc(*INIT, request, api_url=api_url)[2]
-
-
-@pytest.fixture
-def api():
-    """A stub ScrapeFlow API answering GET /jobs/j1 (404 for any other job); records each
-    request's X-API-Key."""
-    seen: list[tuple[str, str | None]] = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            seen.append((self.path, self.headers.get("X-API-Key")))
-            if self.path == "/jobs/j1":
-                code, body = 200, {"id": "j1", "status": "completed", "url": "https://example.com"}
-            else:
-                code, body = 404, {"detail": "Job not found"}
-            body = json.dumps(body)
-            self.send_response(code)
-            self.send_header("content-type", "application/json")
-            self.end_headers()
-            self.wfile.write(body.encode())
-
-        def log_message(self, *args):
-            pass
-
-    server = HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_port}", seen
-    server.shutdown()
 
 
 def test_handshake_and_tool_list():

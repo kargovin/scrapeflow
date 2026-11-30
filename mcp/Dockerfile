@@ -27,4 +27,6 @@ FROM runtime-base
 COPY --from=builder /opt/venv /opt/venv
 COPY . .
 USER appuser
+EXPOSE 8080
+# stdio by default; the hosted server runs with --http.
 CMD ["python", "server.py"]
