@@ -215,6 +215,11 @@ Built on `develop`, unreleased. One commit + one check per PR, in the owner's or
   #35 + #15/#3); no migration, no infra change. MCP (#27, BUG-036) isn't deployed. Checks: the anthropic probe with
   a fake key → 401; the SPA click-through, including the JSON editor's error marker. Rollback: re-tag. Dependabot should then close
   #3, #15, #25, #27, #35.
+- **Flux alert 2026-11-30 12:45 UTC (down, then up a minute later):** `scrapeflow-tofu`'s 5-minute health check timed out
+  while `scrapeflow-backups`' hourly drift run sat in `tofu init` for **5 min 7 s** (provider download; every other
+  run in 30 h took 5–7 s, both objects); the plan found no changes and the object turned Ready 4 s after the timeout.
+  Nothing changed in R2. Infra **`841be82`** (local, unpushed, server dry-run clean): `timeout: 15m`. Trade-off: a
+  Terraform object stuck "InProgress" now alerts after 15 minutes, not 5.
 - New minor PRs since the bump: #30 openai 3.60 (llm-worker), #34 temporalio 1.37 (playwright-worker). #11/#12/#14/#16
   shipped in `c134d79` but were still open on 2026-11-30.
 - 📋 **Release (the owner's), when the majors are done or per PR:** `develop` → `main`. For #25 that's the
