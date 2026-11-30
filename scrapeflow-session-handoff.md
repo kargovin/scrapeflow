@@ -169,9 +169,19 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Dependabot majors, in progress, 2026-11-30 *(clock)*
+## Current state — Dependabot majors RELEASED, 2026-11-30 *(clock)*
 
-Built on `develop`, unreleased. One commit + one check per PR, in the owner's order (#25 → #27 → #35 → #15 + #3).
+🚀 **RELEASED 2026-11-30** — `main` `c134d79..80ad2c8`; api + llm-worker images (the workflow worker rolls with the api
+image), no migration, no infra change. **Deployed code is `80ad2c8`.** Owner checks ✅: the prod `probe_llm` with a
+fake Anthropic key → 401; the signed-in SPA click-through works. Infra `841be82` (the `scrapeflow-tofu` timeout) pushed too.
+- **On `develop`, unreleased:** `24f1dc0` — `ClerkProvider`'s deprecated `afterSignInUrl` → `signInFallbackRedirectUrl`
+  (same meaning: used when there's no `redirect_url`). The owner saw Clerk's deprecation warning in the console; it
+  predates the React 19 bump. Build clean; the warning never appeared in the signed-out headless runs, so check it's gone
+  after the next api release (and that sign-in still lands on `/app/admin/users`).
+- **Next:** the minor PRs #30 (openai 3.60) and #34 (temporalio 1.37); then post-Phase 4 (owner): the five engine gaps,
+  MinIO backups, cluster metrics, the C.4–P code review.
+
+One commit + one check per PR, in the owner's order (#25 → #27 → #35 → #15 + #3).
 - ✅ **#25 anthropic 1.9.0 → 2.14.0** — `33461b7` (cap `<3`; brings `opentelemetry-api`). No code change. What 2.0
   changes for us: requests send `anthropic-version: 2026-10-21` and the key as **`Authorization: Bearer`** (no
   `X-Api-Key`). That API version refuses `temperature`/`top_p`/`top_k`, document blocks in assistant turns and
