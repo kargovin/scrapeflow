@@ -171,7 +171,23 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — MCP rework built, 2026-11-30 *(clock)*
+## Current state — session closed 2026-12-01: Group Q (MCP server) released and used *(clock)*
+
+**Session close (2026-12-01).** `main` = **`87cb318`** (Release Q); `develop` is ahead with docs only (`06f7d12`,
+`f13df5f`, `ec15e07` — nothing to release). Infra `776831b`. The owner's Claude Code has the hosted server
+(`claude mcp add … scrapeflow`, local scope in this project; key in `~/.config/scrapeflow-mcp.key`, mode 600 — read it
+by path, never print it). After a restart the tools were used directly: scrapes, a pipeline authored and updated with a
+**proxy the owner typed into the SPA** (write-only secret, carried across an update I made) — Myntra's real homepage
+through it, where the datacenter IP gets `blocked:unknown`. Left in the owner's account: pipeline
+`proxied-playwright-scrape` (holds the proxy) and the check jobs.
+- **Next session:** Q.9 (MCP tools return stored screenshots — backlog section), or the post-Phase 4 list (engine
+  gaps, MinIO backups, cluster metrics, the C.4–P review). Q.8's last check, the SPA pipeline-editor click-through,
+  is the owner's.
+- Learned: a server added with `claude mcp add` mid-session is not loaded until restart (`/mcp` only reconnects
+  servers the session started with). `run_pipeline` with `wait_for_result` on an `html` page returns up to 50 KB of
+  `<head>` — run with `wait_for_result: false` and read the block result/screenshot instead.
+
+## Build record — MCP rework, 2026-11-30 *(clock)*
 
 🚀 **RELEASED 2026-12-01 — backlog group Q** (`main` `5e3e461..87cb318`; api + mcp images; infra `776831b`; no migration). **Deployed code is `87cb318`.** Checked: no key → 401; a bogus-key MCP session over `https://scrapeflow.govindappa.com/mcp` lists 26 tools and a call returns the API's 401. With the owner's key (3.2–3.3 ✅): `claude mcp add` connected; a scrape, an authored pipeline run end to end (then deleted), catalog schemas, monitors/approvals lists. Open: the SPA pipeline editor click-through (3.4). The owner's Claude Code now has the `scrapeflow` MCP server (local config). Record: backlog Q.8.
 
