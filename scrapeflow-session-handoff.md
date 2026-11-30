@@ -143,6 +143,8 @@ docker run --rm --network docker_crawl-fixture -v "$PWD/delivery-worker:/app" -w
 docker build --target test -t scrapeflow-mcp-test mcp/
 docker run --rm scrapeflow-mcp-test
 ```
+**MCP against the compose API (BUG-037)** — the real server over stdio, a real MCP client, a throwaway user:
+`scripts/mcp-live.sh` (from anywhere, compose up; ~30 s). The mocked suite above cannot catch an API-contract mismatch.
 
 **Migrations** (Alembic auto-runs on API startup, from `api/app/main.py`):
 ```bash
