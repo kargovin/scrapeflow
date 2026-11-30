@@ -192,6 +192,15 @@ Built on `develop`, unreleased. One commit + one check per PR, in the owner's or
   output of 1.x and 2.x is the same for initialize, `tools/list` and three calls, except 1.x's empty `experimental: {}`
   capability; the runtime image answers `initialize`. ⚠️ `mcp/` is outside the pre-commit ruff scope (`api`,
   `playwright-worker`, `llm-worker`) and has older lint and format issues. Nothing to release: MCP isn't deployed.
+- ✅ **#35 monaco-editor 0.55.1 → 0.58.0** — `394c1be`. 0.58 ships an `exports` map (`./*` → `./esm/vs/*.js`), so
+  `src/lib/monaco.ts`'s three worker imports drop `esm/vs/` (`monaco-editor/editor/editor.worker?worker`,
+  `…/language/{html,json}/{html,json}.worker?worker`); the old paths fail the build. The lock also adds `@vscode/diff`
+  and moves monaco's own `dompurify` pin 3.2.7 → 3.4.17. In 0.58, `monaco.languages` has no `json`/`html` namespaces;
+  we only pass `language=` to `<Editor>`, so this doesn't reach us. **Checks:** `tsc -b && vite build` (local Node 25 and the
+  Dockerfile's `node:20-slim` stage); the same worker chunks as on 0.55, each about 60 kB larger; a scratch page that loads `monaco.ts`
+  in headless Chrome: the editor renders, the JSON worker marks `{"a": 1,, }` within 200 ms, no page errors.
+  `@monaco-editor/react` 4.7.0 peers `>= 0.25 < 1`. **Owner check:** open a pipeline's JSON editor and a result's
+  HTML view in the SPA (`npm run dev`, or after release) — syntax colours, an error marker on bad JSON.
 - New minor PRs since the bump: #30 openai 3.60 (llm-worker), #34 temporalio 1.37 (playwright-worker). #11/#12/#14/#16
   shipped in `c134d79` but were still open on 2026-11-30.
 - 📋 **Release (the owner's), when the majors are done or per PR:** `develop` → `main`. For #25 that's the
