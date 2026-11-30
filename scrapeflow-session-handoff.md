@@ -171,6 +171,13 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
+## 👉 READ FIRST next session: `docs/guides/llm-extraction-reliability.md`
+
+The owner's next focus is **making LLM extraction reliable** (and understanding the LLM deployment on Modal). At
+the end of 2026-12-01 they asked to have it written down and to be reminded to read it first — the explanation
+went over their head late in the day. **Start the session by walking through that note with the owner, in plain
+words, one section at a time (mentoring mode: explain, don't build).** Not part of the MCP group (Q).
+
 ## Current state — session closed 2026-12-01: Group Q (MCP server) released and used *(clock)*
 
 **Session close (2026-12-01).** `main` = **`87cb318`** (Release Q); `develop` is ahead with docs only (`06f7d12`,
