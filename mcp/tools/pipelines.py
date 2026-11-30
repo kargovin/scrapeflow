@@ -37,7 +37,7 @@ def _block_summary(block: dict) -> dict:
     return {k: block[k] for k in keys if block.get(k) is not None}
 
 
-def _run_summary(run: dict) -> dict:
+def run_summary(run: dict) -> dict:
     keys = (
         "id",
         "pipeline_id",
@@ -66,7 +66,7 @@ def _run_summary(run: dict) -> dict:
     return summary
 
 
-def _awaiting_approval(run: dict) -> bool:
+def awaiting_approval(run: dict) -> bool:
     return any(b.get("status_reason") == "awaiting_approval" for b in run.get("blocks", []))
 
 
@@ -159,8 +159,8 @@ async def update_pipeline(
     return {**_pipeline_summary(p), "definition": p["definition"]}
 
 
-async def _with_result(api: Api, run: dict) -> dict:
-    summary = _run_summary(run)
+async def with_result(api: Api, run: dict) -> dict:
+    summary = run_summary(run)
     if run["status"] == "completed" and run.get("result_path"):
         result = await api.get(
             f"/pipelines/{run['pipeline_id']}/runs/{run['id']}/result",
@@ -203,14 +203,14 @@ async def run_pipeline(
         body["version"] = version
     run = await api.post(f"/pipelines/{pipeline_id}/runs", "starting the run", body, status=202)
     if not wait_for_result:
-        return _run_summary(run)
+        return run_summary(run)
 
     run_id = run["id"]
     settled = await poll(
         api,
         f"/pipelines/{pipeline_id}/runs/{run_id}",
         f"reading run {run_id}",
-        lambda r: r["status"] != "running" or _awaiting_approval(r),
+        lambda r: r["status"] != "running" or awaiting_approval(r),
     )
     if settled is None:
         return {
@@ -220,8 +220,8 @@ async def run_pipeline(
                 "The run", f"get_pipeline_run(pipeline_id='{pipeline_id}', run_id='{run_id}')"
             ),
         }
-    summary = await _with_result(api, settled)
-    if _awaiting_approval(settled):
+    summary = await with_result(api, settled)
+    if awaiting_approval(settled):
         summary["notice"] = "The run is waiting for a person to answer its Approval block."
     return summary
 
@@ -235,7 +235,7 @@ async def run_pipeline(
 )
 async def get_pipeline_run(api: Api, pipeline_id: str, run_id: str) -> dict:
     run = await api.get(f"/pipelines/{pipeline_id}/runs/{run_id}", f"reading run {run_id}")
-    return await _with_result(api, run)
+    return await with_result(api, run)
 
 
 @tool(
@@ -256,7 +256,7 @@ async def list_pipeline_runs(
         f"listing pipeline {pipeline_id}'s runs",
         {"status": status, "limit": limit, "offset": offset},
     )
-    return {"runs": [_run_summary(r) for r in runs], "count": len(runs), "offset": offset}
+    return {"runs": [run_summary(r) for r in runs], "count": len(runs), "offset": offset}
 
 
 @tool(
@@ -294,7 +294,7 @@ async def cancel_pipeline_run(api: Api, pipeline_id: str, run_id: str) -> dict:
         status=202,
     )
     return {
-        **_run_summary(resp["run"]),
+        **run_summary(resp["run"]),
         "still_running": resp["still_running"],
         "upper_bound_seconds": resp["upper_bound_seconds"],
         "llm_billed": resp["llm_billed"],

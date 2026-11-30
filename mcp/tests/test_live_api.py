@@ -11,6 +11,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -227,3 +228,63 @@ async def test_a_crawl_and_its_pages():
         is_error, text = await call(s, "list_crawls", {})
         assert not is_error, text
         assert crawl["crawl_id"] in {c["crawl_id"] for c in json.loads(text)["crawls"]}
+
+
+async def test_a_monitor_checked_now_twice_and_the_approvals_list():
+    gated = {
+        "inputs": {"page": {"type": "url"}},
+        "blocks": [
+            {"id": "fetch", "type": "scrape", "config": {"url": {"$input": "page"}}},
+            {
+                "id": "gate",
+                "type": "validate",
+                "input": "fetch",
+                "config": {"rules": [{"kind": "changed"}], "when_unmet": "stop"},
+            },
+            {"id": "tidy", "type": "clean", "input": "gate"},
+        ],
+    }
+    async with session() as s:
+        args = {"name": f"mcp-live-{uuid.uuid4().hex[:8]}", "definition": gated}
+        is_error, text = await call(s, "create_pipeline", args)
+        assert not is_error, text
+        pid = json.loads(text)["pipeline_id"]
+
+        # Creating a monitor is the SPA's; the test makes one through the API.
+        async with httpx.AsyncClient(base_url=API_URL, headers={"X-API-Key": API_KEY}) as api:
+            resp = await api.post(
+                "/monitors",
+                json={
+                    "name": args["name"],
+                    "pipeline_id": pid,
+                    "inputs": {"page": PAGE},
+                    "schedule_cron": "0 3 1 1 *",
+                },
+            )
+        assert resp.status_code == 201, resp.text
+        mid = resp.json()["id"]
+
+        is_error, text = await call(s, "check_monitor_now", {"monitor_id": mid})
+        assert not is_error, text
+        first = json.loads(text)
+        assert (first["status"], first["change_status"]) == ("completed", "first_check"), first
+
+        is_error, text = await call(s, "check_monitor_now", {"monitor_id": mid})
+        assert not is_error, text
+        second = json.loads(text)
+        assert (second["change_status"], second["stopped_at_block_id"]) == ("unchanged", "gate")
+
+        is_error, text = await call(s, "get_monitor", {"monitor_id": mid})
+        assert not is_error, text
+        monitor = json.loads(text)
+        checks = [i["check"]["run_id"] for i in monitor["history"] if i["type"] == "check"]
+        assert checks == [second["run_id"], first["run_id"]]
+        assert monitor["last_check"]["run_id"] == second["run_id"]
+
+        is_error, text = await call(s, "list_monitors", {})
+        assert not is_error, text
+        assert mid in {m["monitor_id"] for m in json.loads(text)["monitors"]}
+
+        is_error, text = await call(s, "list_approvals", {})
+        assert not is_error, text
+        assert json.loads(text)["count"] == len(json.loads(text)["approvals"])

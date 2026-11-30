@@ -158,3 +158,8 @@ def test_an_undeclared_argument_is_an_error_result():
         "Additional properties are not allowed ('verbose' was unexpected)"
         in (result["content"][0]["text"])
     )
+
+
+def test_no_tool_answers_an_approval():
+    """Only a person answers an approval, in the SPA (owner, 2026-11-30)."""
+    assert [name for name in TOOLS if "approv" in name] == ["list_approvals"]

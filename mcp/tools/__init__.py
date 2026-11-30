@@ -1,3 +1,3 @@
 """Importing the package registers every tool (see tools.registry)."""
 
-from tools import batches, crawls, jobs, pipelines  # noqa: F401
+from tools import approvals, batches, crawls, jobs, monitors, pipelines  # noqa: F401
