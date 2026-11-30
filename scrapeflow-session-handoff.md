@@ -169,35 +169,47 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Dependabot majors + minors RELEASED, 2026-11-30 *(clock)*
+## Current state — session closed 2026-11-30: every Dependabot PR released, floors aligned *(clock)*
+
+**Session close (2026-11-30).** `main` = `develop` = **`5e3e461`**. Three releases today: the majors (`80ad2c8`),
+the remaining minors + the Clerk prop (`3ae4a1e`), then the floor alignment (`5e3e461`, pushed by the owner at session
+close; CI was building and Flux had not yet rolled the images — contents identical to `3ae4a1e`'s, so nothing to
+check beyond the rollout). **Zero open Dependabot PRs** (five stale ones closed with a comment). BUG-036 found and
+fixed (MCP server). Infra `841be82` (`scrapeflow-tofu` timeout 15m) pushed. Rules learned: a dependency bump raises
+the `pyproject.toml` floor with the lock (memory `feedback_dep_bump_floors`).
+- **Next session:** post-Phase 4, owner picks — the five engine gaps (A3+A4 → A7 → A6 → A2,
+  `docs/guides/competitor-research.md` §crw), MinIO backups (the Postgres backups' known limit), cluster metrics, the
+  deferred C.4–P code review. Optional housekeeping: the stale `tmp/` dir in the repo root (untracked).
+- **First thing next session:** confirm the `5e3e461` rollout — `kubectl -n scrapeflow get deploy -o wide` shows
+  `…-5e3e461…` on api, workflow-worker, llm, playwright, delivery (http-worker stays `3ae4a1e`; its manifest didn't change).
 
 🚀 **RELEASED 2026-11-30** — `main` `c134d79..80ad2c8`; api + llm-worker images (the workflow worker rolls with the api
 image), no migration, no infra change. **Deployed code is `80ad2c8`.** Owner checks ✅: the prod `probe_llm` with a
 fake Anthropic key → 401; the signed-in SPA click-through works. Infra `841be82` (the `scrapeflow-tofu` timeout) pushed too.
-- **On `develop`, unreleased:** `24f1dc0` — `ClerkProvider`'s deprecated `afterSignInUrl` → `signInFallbackRedirectUrl`
+- **Released in `3ae4a1e`:** `24f1dc0` — `ClerkProvider`'s deprecated `afterSignInUrl` → `signInFallbackRedirectUrl`
   (same meaning: used when there's no `redirect_url`). The owner saw Clerk's deprecation warning in the console; it
-  predates the React 19 bump. Build clean; the warning never appeared in the signed-out headless runs, so check it's gone
-  after the next api release (and that sign-in still lands on `/app/admin/users`).
-- ✅ **Minor PRs built (owner: "fix those minor"), on `develop`, unreleased:** `8af4eeb` llm-worker openai 3.57.0 →
+  predates the React 19 bump. Build clean; the warning never appeared in the signed-out headless runs, owner verified it gone
+  after the `3ae4a1e` release, sign-in still lands on `/app/admin/users`.
+- ✅ **Minor PRs (owner: "fix those minor"), released in `3ae4a1e`:** `8af4eeb` llm-worker openai 3.57.0 →
   3.60.0 (#30); `9268e40` playwright-worker temporalio 1.36.1 → 1.37.0 (#34); `496fb92` http-worker Temporal Go SDK
   1.51.0 → 1.52.0 + nexus-rpc 0.8.0 (#4). Floors raised to the tested version in `pyproject.toml`, as Dependabot's PRs
   do (owner caught that I had moved only the lock). Release notes: nothing we use changed (temporalio 1.37's one breaking item is an
   experimental Nexus hook). **Checks:** Go build/vet (incl. `-tags integration`)/tests; llm-worker 286; playwright 236;
   compose with the three rebuilt workers: `scripts.egress_gate` PASS on both engines, `scripts.pipeline_gate` GATE
-  PASSED. #7/#10/#11/#12/#14/#16 are stale: `main` already has their versions. ⚠️ The 2026-11-29 minor bumps
-  moved only the locks; those floors are still the old ones (e.g. `temporalio>=1.33.0` in api/llm/delivery).
+  PASSED. #7/#10/#11/#12/#14/#16 are stale: `main` already has their versions. (Those five were closed by hand
+  at session close.)
 - 🚀 **RELEASED 2026-11-30 — `main` `80ad2c8..3ae4a1e`, owner verified everything below. Deployed code is `3ae4a1e`.** Dependabot closed #4, #30, #34; the stale #7/#10/#11/#12/#16 were still open afterwards (#14 had closed). Runbook as run:
   `develop` → `main`: **api** (`24f1dc0`, the Clerk prop), **llm-worker**,
   **playwright-worker**, **http-worker** images; no migration, no infra change. Checks: one http and one playwright job
   complete; `probe_llm` with a fake key on `--provider openai_compatible --base-url https://api.openai.com/v1 --model
   gpt-4o-mini` → 401 (the openai SDK path); after a hard refresh, no Clerk `afterSignInUrl` warning in the console,
   and sign-in lands on `/app/admin/users`. Rollback: re-tag. Dependabot then closes #4, #30, #34.
-- ✅ **Dependency floors aligned (owner: "do it"), on `develop`, unreleased:** every `>=` floor in the five Python
+- 🚀 **Dependency floors aligned (owner: "do it"), pushed to `main` at session close (`5e3e461`):** every `>=` floor in the five Python
   manifests raised to its locked version (74 floors, dev groups included; `<N` caps kept) — `1df6b6c` api, `54cd911`
   llm-worker, `7723c10` playwright-worker, `d54ed67` delivery-worker, `cae0545` mcp. **No locked version moved** (each
   lock's name → version map compared before/after; `uv lock --check` clean). Checks: API 1621, llm 286, playwright
   236, delivery 255 (+23 TLS skips), MCP 19, on rebuilt images. Rule from here: a bump raises the floor with the lock.
-  Release: no hurry — CI will rebuild api/llm/playwright/delivery images with identical contents; ride the next release.
+  CI rebuilds the api, llm, playwright and delivery images with identical contents (MCP is not built).
 - **Next:** post-Phase 4 (owner): the five engine gaps,
   MinIO backups, cluster metrics, the C.4–P code review.
 
@@ -2894,6 +2906,7 @@ ADR-009's review log; this table is only *what a session produced*.
 
 | Date | Session produced | Commits |
 |---|---|---|
+| 2026-11-30 *(clock)* | **🚀 Dependabot majors (anthropic 2, mcp 2, monaco 0.58, React 19 + TS 7), 🚀 remaining minors (openai 3.60, temporalio 1.37, Go SDK 1.52) + Clerk `signInFallbackRedirectUrl`, 🚀 every pyproject floor aligned to its lock (74).** BUG-036 found and fixed (MCP logs on the stdio channel). A Flux health-check false alarm traced to one 5-min `tofu init`; infra timeout 5m → 15m. Zero open Dependabot PRs. | `33461b7` `84f7ce5` `0656211` `394c1be` `9b361ea` `24f1dc0` `8af4eeb` `9268e40` `496fb92` `1df6b6c` `54cd911` `7723c10` `d54ed67` `cae0545`; infra `841be82` |
 | 2026-11-29 → 11-30 *(clock)* | **🚀 Postgres backups, 🚀 email alerts, 🚀 Dependabot minor bumps; bug list closed out.** Backups: `backup/` image (pg_dump → age → rclone, Temporal before app) + nightly CronJob to R2; the bucket, lifecycle and bucket-scoped tokens became OpenTofu via tofu-controller at the owner's ask (GitOps, not manual); first backup + restore drill passed. Alerts: Healthchecks dead man's switch on the backup + Flux failure alerts, by email, as OpenTofu; email test landed. BUG-018 closed; BUG-006/013/021 shown as released; stale §4 rows fixed; GitHub sign-in confirmed done; engine comparison re-checked, five gaps deferred past Phase 4 (memory); cluster metrics → §4 future. 21 minor Dependabot PRs released (`c134d79`), majors next session | app `aca3352` … `abb4ea4`; infra `19e68bb`, `d809643`, `635a90f`, `74e0da1`, `bae87a5`, `c8f5112`, `277cc1d` |
 | 2026-11-21 *(clock, twenty-third)* | **🔧 M.1–M.14 built (one builder subagent per task, me orchestrating), 🧪 M.12 compose gate 66/66, 🚀 Release M RELEASED — Group M closed.** Destinations, the isolated delivery worker, bucket sink + undo, email sending, destination test, sinks + rollback in `PipelineWorkflow`, monitor notices to a destination, reads + SPA; infra steps 1/3/4 (M.13 = the scrape workers' NetworkPolicy). Owner ran the runbook; NetworkPolicy gate passed; MinIO `console` user removed | `8f69d11` … `d36a114` (in order in *Build state before the release*), release record |
 | 2026-11-20 *(clock, twenty-second)* | **🔧 L.1–L.11 built, 🧪 L.12 compose gate passed, 🚀 Release L RELEASED — Group L closed** (delegated build, no walkthrough). Monitors slice 1: shared run builder; migration 4.12; the change gate at save; monitors API + Schedules + shared cap; delete interlocks; counter/self-pause/events; `MonitorCheckWorkflow` + admission; the check in `PipelineWorkflow` (`monitor-check`); Check now; reads + admin; SPA; monitor gate harness (24 measured checks: 3 LLM calls, 3 copies, 3 messages, 24 units). Owner pushed `main` `c46edb4..97eff8b` and verified the prod checks. Owner's rule saved: the background list waits for the backlog's end | `b7e3e7e`, `3d6aeb4`, `882b94f`, `55a0a28`, `3960e67`, `68f84ca`, `cfdc6b0`, `36b003f`, `1831909`, `03df39c`, `da1bb92`, `f0331f6`, `97eff8b`, `afa354c`, `a96eb4f`, `ec10596`, `51d0b5a`, `97bf532`, closeout |
