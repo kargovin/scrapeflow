@@ -180,8 +180,9 @@ the `pyproject.toml` floor with the lock (memory `feedback_dep_bump_floors`).
 - **Next session:** post-Phase 4, owner picks — the five engine gaps (A3+A4 → A7 → A6 → A2,
   `docs/guides/competitor-research.md` §crw), MinIO backups (the Postgres backups' known limit), cluster metrics, the
   deferred C.4–P code review. Optional housekeeping: the stale `tmp/` dir in the repo root (untracked).
-- **First thing next session:** confirm the `5e3e461` rollout — `kubectl -n scrapeflow get deploy -o wide` shows
-  `…-5e3e461…` on api, workflow-worker, llm, playwright, delivery (http-worker stays `3ae4a1e`; its manifest didn't change).
+- ✅ **`5e3e461` rollout confirmed 2026-11-30 17:42 UTC:** api (2/2), workflow-worker, llm, playwright, delivery run
+  `…-5e3e461…`, http-worker stays `3ae4a1e`; every pod Running with 0 restarts, each Temporal worker logged its start
+  on its queues, no errors. **Deployed code is `5e3e461`.**
 
 🚀 **RELEASED 2026-11-30** — `main` `c134d79..80ad2c8`; api + llm-worker images (the workflow worker rolls with the api
 image), no migration, no infra change. **Deployed code is `80ad2c8`.** Owner checks ✅: the prod `probe_llm` with a
