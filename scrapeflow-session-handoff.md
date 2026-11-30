@@ -169,7 +169,26 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Dependabot minor bumps RELEASED, 2026-11-30 *(clock)*
+## Current state — Dependabot majors, in progress, 2026-11-30 *(clock)*
+
+Built on `develop`, unreleased. One commit + one check per PR, in the owner's order (#25 → #27 → #35 → #15 + #3).
+- ✅ **#25 anthropic 1.9.0 → 2.14.0** — `33461b7` (cap `<3`; brings `opentelemetry-api`). No code change. What 2.0
+  changes for us: requests send `anthropic-version: 2026-10-21` and the key as **`Authorization: Bearer`** (no
+  `X-Api-Key`). That API version refuses `temperature`/`top_p`/`top_k`, document blocks in assistant turns and
+  citations in user turns with a 400; we send none of them. `MessageParam` is now a union, and we never construct it.
+  The SDK traces through OpenTelemetry only if a global tracer provider is registered; nothing registers one, and
+  no `traceparent` is sent. **Checks:** llm-worker 286; the real 2.14 client (via `worker.llm`) against a local
+  stub: our `Timeout` + `max_retries=0` accepted; forced tool use returns the dict; 400/401/403/404 → the same
+  classes, terminal; 429/500/529/connection refused → transient; one attempt each. Compose: `scripts.probe_llm`
+  with a fake key → Anthropic's 401 `authentication_error`, `LLMFailed: AuthenticationError`, scrape object deleted.
+- New minor PRs since the bump: #30 openai 3.60 (llm-worker), #34 temporalio 1.37 (playwright-worker). #11/#12/#14/#16
+  shipped in `c134d79` but were still open on 2026-11-30.
+- 📋 **Release (the owner's), when the majors are done or per PR:** `develop` → `main`. For #25 that's the
+  **llm-worker image** only, with no migration and no infra change. Check: `kubectl -n scrapeflow exec -it
+  deploy/scrapeflow-api -c api -- /app/.venv/bin/python -m scripts.probe_llm https://example.com --provider
+  anthropic --model claude-haiku-5-5` with a fake key → 401. Rollback: re-tag.
+
+## Previous state — Dependabot minor bumps RELEASED, 2026-11-30 *(clock)*
 
 🚀 **RELEASED 2026-11-30** — `main` `3dc7c78..c134d79`; CI built api (replay passed), http, playwright, llm and delivery images; all six Deployments rolled out, every new pod started its Temporal worker with no error in its log. Dependabot began closing the 21 PRs at once. **Deployed code is `c134d79`.** Owner checks ✅ 2026-11-30: an http job and a playwright job completed; the LLM pipeline's run reached prod (scrape block done) but the owner's Modal endpoint had no L4 GPU to schedule on — owner marked the LLM check complete on that and on the compose pipeline gate (openai 3.57 against the stub LLM). Remaining check pipeline `dep-bump-check` is the owner's to delete.
 - **Next session (owner, 2026-11-30): the five major Dependabot PRs**, one commit + one check each, in this order: **#25 anthropic 1→2** (`llm-worker/worker/llm.py` against the 2.0 changelog — BUG-020 was this SDK breaking our `Timeout`; tests, then a prod probe with a fake key expecting 401); **#27 mcp 1→2** (port `mcp/server.py`; we pinned `<2`; MCP is not deployed); **#35 monaco-editor 0.58** (three import paths in `frontend/src/lib/monaco.ts` → `monaco-editor/editor/editor.worker`, `monaco-editor/language/{json,html}/…`; owner checks the JSON editor in a browser); then **#15 React 19 + #3 TypeScript 7** together as one frontend pass (react, react-dom and both @types together; Clerk / React Query / @monaco-editor/react compatibility; `tsc -b` + tsconfig under TS 7; owner clicks through the SPA). Post-Phase 4 (owner): the five engine gaps, MinIO backups, cluster metrics, the C.4–P code review.
