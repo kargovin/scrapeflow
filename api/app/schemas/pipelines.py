@@ -86,10 +86,20 @@ class CatalogBlock(BaseModel):
     sink: CatalogSink | None
     # By configuration, where the budget depends on it.
     timings: dict[str, CatalogTiming]
+    # The current config version's JSON Schema. Save-time validation is the authority: it also
+    # checks what a schema cannot say (chaining, bindings' types, budgets).
+    config_schema: dict[str, Any]
+    # Config fields that may hold {"$input": "<run input>"}; "<list>[].<field>" is a list item's.
+    bindable_fields: list[str]
+    # Config fields never returned once saved (a definition read lists them under `secrets`).
+    secret_fields: list[str]
 
 
 class PipelineCatalogResponse(BaseModel):
     blocks: list[CatalogBlock]
+    # The JSON Schema of the definition a pipeline is saved with; each block's `config` is the
+    # matching catalog block's config_schema.
+    definition_schema: dict[str, Any]
     # The longest a run may take: its blocks' need plus every reversible sink's undo.
     run_limit_seconds: int
 

@@ -1,5 +1,8 @@
-"""M.6 — GET /pipelines/catalog: each block type's kind, reversibility and timing (PRD-017 R2, R6)."""
+"""M.6 — GET /pipelines/catalog: each block type's kind, reversibility and timing (PRD-017 R2, R6),
+and the JSON Schemas a definition is written against."""
 
+import jsonschema
+import pytest
 import pytest_asyncio
 
 from app.pipelines.catalog import (
@@ -8,6 +11,7 @@ from app.pipelines.catalog import (
     POSTGRES_UNDO_TIMING,
     ScrapeConfigV1,
 )
+from app.pipelines.validator import PipelineDefinition, validate
 from app.settings import settings
 
 
@@ -105,3 +109,32 @@ async def test_the_scrape_timing_is_shown_for_each_engine(client, headers):
     assert set(timings) == {"http", "playwright"}
     assert timings["playwright"]["need_seconds"] == playwright.need
     assert timings["http"]["need_seconds"] < timings["playwright"]["need_seconds"]
+
+
+async def test_the_catalog_carries_the_schemas_a_definition_is_written_against(client, headers):
+    body = (await client.get("/pipelines/catalog", headers=headers)).json()
+    blocks = {b["type"]: b for b in body["blocks"]}
+
+    assert body["definition_schema"] == PipelineDefinition.model_json_schema()
+    for name, block_type in CATALOG.items():
+        model = block_type.config_versions[block_type.current_version]
+        assert blocks[name]["config_schema"] == model.model_json_schema()
+    assert blocks["scrape"]["bindable_fields"] == ["url"]
+    assert blocks["scrape"]["secret_fields"] == ["cookies", "proxy_url"]
+    assert blocks["webhook"]["secret_fields"] == ["secret"]
+
+    # A definition written from the schemas alone is one the save accepts.
+    scrape = blocks["scrape"]["config_schema"]
+    config = {"url": {"$input": "page"}, "output_format": "html"}
+    jsonschema.validate(config, scrape)
+    definition = {
+        "inputs": {"page": {"type": "url"}},
+        "blocks": [
+            {"id": "fetch", "type": "scrape", "config": config},
+            {"id": "tidy", "type": "clean", "input": "fetch"},
+        ],
+    }
+    jsonschema.validate(definition, body["definition_schema"])
+    assert [b.id for b in validate(definition).blocks] == ["fetch", "tidy"]
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**config, "colour": "red"}, scrape)

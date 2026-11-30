@@ -59,6 +59,7 @@ from app.pipelines.definition import (
     parse_definition,
 )
 from app.pipelines.validator import (
+    PipelineDefinition,
     PipelineValidationError,
     Problem,
     ValidatedPipeline,
@@ -390,7 +391,8 @@ def _catalog_timing(timing: Timing) -> CatalogTiming:
 # Before /{pipeline_id}: that route would read "catalog" as an id.
 @router.get("/catalog", response_model=PipelineCatalogResponse)
 async def get_catalog(_: User = Depends(get_current_user)) -> PipelineCatalogResponse:
-    """Each block type: its kind, whether it can be undone, and its timing (PRD-017 R2, R6)."""
+    """Each block type: its kind, whether it can be undone, its timing (PRD-017 R2, R6), and the
+    JSON Schemas a definition is written against."""
     blocks = []
     for block_type in CATALOG.values():
         model = block_type.config_versions[block_type.current_version]
@@ -415,10 +417,15 @@ async def get_catalog(_: User = Depends(get_current_user)) -> PipelineCatalogRes
                     label: _catalog_timing(block_type.timing(model.model_construct(**config)))
                     for label, config in block_type.catalog_configs.items()
                 },
+                config_schema=model.model_json_schema(),
+                bindable_fields=list(block_type.bindable_fields),
+                secret_fields=sorted(block_type.secret_fields),
             )
         )
     return PipelineCatalogResponse(
-        blocks=blocks, run_limit_seconds=settings.pipeline_max_run_seconds
+        blocks=blocks,
+        definition_schema=PipelineDefinition.model_json_schema(),
+        run_limit_seconds=settings.pipeline_max_run_seconds,
     )
 
 
