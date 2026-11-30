@@ -173,7 +173,7 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ## Current state — MCP rework built, 2026-11-30 *(clock)*
 
-🚀 **RELEASED 2026-12-01 — backlog group Q** (`main` `5e3e461..87cb318`; api + mcp images; infra `776831b`; no migration). **Deployed code is `87cb318`.** Checked: no key → 401; a bogus-key MCP session over `https://scrapeflow.govindappa.com/mcp` lists 26 tools and a call returns the API's 401. **Owner's checks still open (need a real key):** `claude mcp add --transport http scrapeflow https://scrapeflow.govindappa.com/mcp --header "X-API-Key: sf_…"`, then a scrape, a pipeline run, a monitor's history; the SPA pipeline editor. Record in the backlog's Q.8.
+🚀 **RELEASED 2026-12-01 — backlog group Q** (`main` `5e3e461..87cb318`; api + mcp images; infra `776831b`; no migration). **Deployed code is `87cb318`.** Checked: no key → 401; a bogus-key MCP session over `https://scrapeflow.govindappa.com/mcp` lists 26 tools and a call returns the API's 401. With the owner's key (3.2–3.3 ✅): `claude mcp add` connected; a scrape, an authored pipeline run end to end (then deleted), catalog schemas, monitors/approvals lists. Open: the SPA pipeline editor click-through (3.4). The owner's Claude Code now has the `scrapeflow` MCP server (local config). Record: backlog Q.8.
 
 **Build record.** The owner opened the MCP server: it had never been used or tested, and
 it knew nothing of Phase 4. Owner's decisions (memory `project_mcp_scope`): pipelines **run + read + author**;
