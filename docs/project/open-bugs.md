@@ -2651,6 +2651,22 @@ when a playwright job has none. Test: `test_playwright_job_without_options_gets_
 
 ---
 
+## BUG-036 — The MCP server writes its logs onto the stdio protocol channel
+
+**Severity:** Medium (every tool call puts a non-JSON line into the JSON-RPC stream; the MCP server is not deployed).
+**Discovered:** 2026-11-30, while porting `mcp/server.py` to mcp 2.x (Dependabot #27): a stdio `tools/call` test.
+**Status:** ✅ **FIXED 2026-11-30** — local, on `develop`; nothing to release (the MCP server runs on the user's machine).
+
+structlog's default logger prints to **stdout**, and on the stdio transport stdout *is* the protocol. The handshake
+and `tools/list` log nothing, so the one stdio test passed; every `tools/call` logs `tool_called` (and the tools log
+`job_submitted`/`job_polled`) between replies, e.g. `2026-11-30 10:14:41 [info] tool_called arguments={} tool=nope`.
+A client that reads a line at a time fails to parse it.
+
+**Fix:** `server.py` configures structlog to print to stderr. Tests: `tests/test_server.py` now drives `tools/call`
+over stdio (a stub API, an unknown tool, a missing argument, an unreachable API); three of them fail without the fix.
+
+---
+
 ## BUG-006 addendum (2026-09-04) — the coverage gap produced a concrete outage
 
 Filed against BUG-006 rather than separately: this is not a new bug, it is the first realised

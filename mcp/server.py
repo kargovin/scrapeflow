@@ -9,6 +9,7 @@ Exposes four tools to LLM agents:
 """
 
 import json
+import sys
 
 import mcp.server.stdio
 import mcp.types as types
@@ -21,6 +22,8 @@ from tools.get_result import get_result
 from tools.list_jobs import list_jobs
 from tools.scrape_url import scrape_url
 
+# stdout is the protocol channel on the stdio transport.
+structlog.configure(logger_factory=structlog.PrintLoggerFactory(file=sys.stderr))
 log = structlog.get_logger()
 
 app = Server("scrapeflow")
