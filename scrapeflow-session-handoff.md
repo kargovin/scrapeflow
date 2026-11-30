@@ -169,9 +169,11 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — Dependabot minor bumps, 2026-11-29 *(clock)*
+## Current state — Dependabot minor bumps RELEASED, 2026-11-30 *(clock)*
 
-🔧 **Built, unreleased** (owner: "lets do the dependabot minor bumps"). 21 of the 26 open PRs, applied on `develop`
+🚀 **RELEASED 2026-11-30** — `main` `3dc7c78..c134d79`; CI built api (replay passed), http, playwright, llm and delivery images; all six Deployments rolled out, every new pod started its Temporal worker with no error in its log. Dependabot began closing the 21 PRs at once. **Deployed code is `c134d79`.** Owner checks: one http job, one playwright job, a pipeline with an LLM block.
+
+**Build record:** (owner: "lets do the dependabot minor bumps"). 21 of the 26 open PRs, applied on `develop`
 per manifest instead of merging the PRs (they target `main` and conflict on lockfiles; Dependabot closes them once
 `main` has the versions). Commits in replay order: `7fdb6ea` api (asyncpg 0.32.0, alembic 1.20.1,
 pydantic-settings 2.16.3, python-multipart 0.0.34, clerk-backend-api 7.1.1); `e82c60a` llm-worker (temporalio
