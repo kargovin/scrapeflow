@@ -12,7 +12,7 @@ dependencies = [
     "structlog>=26.1.0",
     # The hosted (streamable HTTP) server; both also arrive through mcp.
     "starlette>=1.10.0",
-    "uvicorn>=0.54.0",
+    "uvicorn>=0.55.0",
 ]
 
 [dependency-groups]
