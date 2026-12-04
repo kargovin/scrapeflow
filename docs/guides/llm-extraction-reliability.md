@@ -68,8 +68,8 @@ Three things to notice:
   decoding*: at every step, tokens that would break the schema are forbidden. So the output is always valid JSON
   with allowed keys. But **constraining is not the same as telling** — vLLM does not paste the schema into the
   prompt (OpenAI's hosted API does) **(to verify)**.
-- **No `temperature`.** So vLLM uses the model's own defaults, which for Qwen are not zero **(to verify on the
-  Modal app)**.
+- **No `temperature`.** So vLLM uses the model's own defaults, which for Qwen are not zero — **verified
+  2026-12-04: 0.7, from the model's `generation_config.json`; the Modal app now overrides it to 0 (§9)**.
 
 ## 3. Why `experience` changed every run
 
@@ -203,7 +203,76 @@ You said you haven't thought much about how the model is deployed. Questions wor
 
 ## 8. Where to start next session
 
-1. Re-run the experiment with the **schema in 5a** (and a Clean block) — no code change — and see how stable it is.
-2. Measure it as in section 6.
-3. Then decide whether 5d–5f (the worker changes) are worth building, and whether to look at the Modal deployment
-   (section 7) first.
+~~1. Re-run the experiment with the schema in 5a — no code change — and see how stable it is.~~
+~~2. Measure it as in section 6.~~ Done 2026-12-01 → 12-04: section 9.
+
+3. Decide whether 5d–5f (the worker changes) are worth building. Section 9's evidence points at **5d** (the model
+   reads key names, not descriptions) and **5c/5f** (an impossible schema went through unnoticed).
+4. Before any model comparison: a harder eval set (3–5 pages — a messy one, a long one, one where fields are absent
+   and should be `null`). karthik.co is now answered correctly, so it cannot tell a better model apart.
+5. The Modal-side items in section 9 → *Later*.
+
+## 9. Results — 2026-12-01 → 2026-12-04
+
+Pipeline `dep-bump-check` (`68b6610c-0d93-477e-b0c9-3057c0226daf`): Scrape `karthik.co` (http, html) → LLM Extract,
+`Qwen/Qwen3-4B-Instruct-2507` on the Modal app. 10–12 runs per version, scored as in section 6 and checked against
+the live page. No Clean block in any of them.
+
+### What each version changed
+
+| Version | Change | Result |
+|---|---|---|
+| v6 | the 5a schema | names, status, company, title, start 12/12. `github` = `"https://github.com/"` **12/12 — wrong every time** (the pattern `^https://github\.com/` only checked the prefix). `end`: `"Present"` 11/12, one run wrote `"2024-08"` for a current job |
+| v7 | `github` pattern = a full profile URL; a `pattern` on `end`; a `summary` field (`maxLength` 200, description "One sentence: what the project does.") | `github` right 11/11. The "summaries" were the page's project blurbs **copied word for word and cut at exactly 200 characters**, with junk at the cut (`蒽`, a `}` inside the string). `end` = `"Aug 2024"` 11/11 — the pattern forbade "Present" and the model never chose `null`. Copied fields moved closer to the page's exact text but split (`"Meridian News"` 9/11, the Rutgers title 6/11) |
+| v8 | `end` pattern allows `Present`; `summary` replaced by a key named `one_sentence_description_in_your_own_words`, `maxLength` 400 | `end` right 11/11. Every description rewritten: one sentence, own words, nothing cut, every fact on the page. Still split: `"Meridian News"` 8/11, the `·` in a title 5/11. ⚠️ `required` still named `summary` — **no object could match the schema**; vLLM ignored the impossible rule and ScrapeFlow's save check accepted it |
+| v9 | `required` fixed; Modal app: `--override-generation-config '{"temperature": 0}'` | Every copied field **10/10**. The first two descriptions identical 10/10; the later ones in 2–4 versions. One meaning reversed and now fixed 10/10: `"exposing LLMs as MCP tools"` where the page says *exposed **to** LLMs as MCP tools* |
+
+v9's first run (`21b9fa75`) started before the temperature-0 engine came up and looks sampled; it was left out of
+the count.
+
+### What it showed
+
+- **Agreement is not correctness.** v6's `github` (12/12, wrong) and v9's MCP sentence (10/10, wrong). Stable runs
+  say the setup is steady; only a check against the page says the answer is right.
+- **The model reads key names, not descriptions.** The v7 description asked for one sentence and was ignored; the v8
+  key name asked for it and was followed. Also v6: `"Present"` instead of the description's `null`. Strong evidence
+  that the schema is not in the prompt on vLLM (section 2) — the case for 5d.
+- **`maxLength` cuts, it does not shorten.** Under constrained decoding it is a wall the model doesn't know about:
+  it writes until it hits it. Use it as a runaway guard set well above the expected length, never to ask for
+  brevity.
+- **A free-text field changes the fields next to it** (v7): once the model is copying long text, it copies the short
+  fields more literally — closer to the page, less consistent.
+- **An impossible schema passes silently.** The save check proves the schema is well-formed, not that any answer
+  can satisfy it, and vLLM's grammar dropped the rule it could not meet. Only a Validate block (5c) would have
+  failed it.
+- **The server default was temperature 0.7** — Qwen's `generation_config.json` (`temperature 0.7, top_k 20,
+  top_p 0.8`), which vLLM's default `--generation-config auto` loads. After the override the startup log reads
+  `Default vLLM sampling parameters have been overridden by the model's generation_config.json: {'temperature': 0,
+  'top_k': 20, 'top_p': 0.8}` (the message names the model's file, but the 0 is the flag's).
+- **Temperature 0 is not fully deterministic.** See *Later*, below.
+- **A useful habit:** test at 0.7 to find the weak fields (runs that disagree mark where the model is unsure), run
+  at 0.
+
+### Later
+
+- **Batch-dependent output at temperature 0.** In v9, three runs took the less common version of three descriptions
+  *together*, and the first two descriptions never varied. Likely cause: overlapping requests are batched together,
+  the batch changes the GPU arithmetic slightly, a near-tie between two tokens flips, and since all fields are one
+  answer written in order, everything after the flip differs. Free text only; copied fields were 10/10.
+  1. Confirm first: run v9 five times **one after another**, each waiting for the last. All identical → batching is
+     the cause.
+  2. Then pick: vLLM's batch-invariant mode (recent vLLM has one, switched on by an environment variable — **to
+     verify for 0.21.0**, and it costs throughput); or accept it, since Validate (5c) checks meaning rather than
+     wording.
+- **Cold start.** The engine compiles and captures CUDA graphs for 51 batch sizes up to 512
+  (`cudagraph_capture_sizes`); ScrapeFlow sends about 3 at a time. Trimming that list, or `--enforce-eager` (no
+  compile, slower decoding), shortens cold starts — they sit close to the LLM worker's 180 s warm-up budget.
+- **L4 queue waits.** Modal held the function "waiting to be scheduled on a GPU_L4 worker" for ~10 minutes on
+  2026-12-04 (others reported the same, Oct–Nov 2026). `gpu=["L4", "A10G"]` lets Modal take whichever is free (A10G
+  has the same 24 GB). Its own deploy — a different card can shift outputs slightly.
+- **Repetition at temperature 0.** Greedy decoding makes a loop repeat on every run of that page. If one shows up,
+  add `presence_penalty` (e.g. 0.5) to the same override rather than raising the temperature. BUG-022's output cap
+  and per-call deadline already stop a loop from running long.
+- **Model comparison** (e.g. Qwen3.5-4B, March 2026) — after the harder eval set (section 8), as a second Modal app
+  beside this one, with its own LLM key and a copy of the pipeline. Saved blocks name the model, so swapping it in
+  place breaks every pipeline that names the old one.
