@@ -7,7 +7,7 @@ dependencies = [
     "mcp>=2.3.0,<3",
     # server.py validates tool arguments itself (2.x no longer does).
     "jsonschema>=4.26.0",
-    "httpx>=0.28.1",
+    "httpx>=0.29.0",
     "pydantic-settings>=2.16.3",
     "structlog>=26.1.0",
     # The hosted (streamable HTTP) server; both also arrive through mcp.
