@@ -12,7 +12,7 @@ dependencies = [
     # transitively via the provider SDKs and was never declared; when those SDKs
     # moved to httpx2 on a major bump, a routine rebuild produced an image with no
     # httpx at all and the worker crash-looped on import. Declare what you import.
-    "httpx>=0.28.1",
+    "httpx>=0.29.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.15.0",
     "cryptography>=50.0.1",
