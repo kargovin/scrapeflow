@@ -14,7 +14,7 @@ dependencies = [
     # httpx at all and the worker crash-looped on import. Declare what you import.
     "httpx>=0.28.1",
     "pydantic>=2.14.4",
-    "pydantic-settings>=2.15.0",
+    "pydantic-settings>=2.16.3",
     "cryptography>=50.0.1",
     # Capped below the next major: errors.py matches these SDKs' exception class
     # names, and a rename falls through classify() to TERMINAL without an error.
