@@ -19,7 +19,7 @@ dependencies = [
     "httpx>=0.28.1",
     "structlog>=26.1.0",
     # content_hash on the Temporal path; same algorithm and format as the API and Go.
-    "xxhash>=4.0.1",
+    "xxhash>=4.1.0",
     "temporalio>=1.37.0",
 ]
 
