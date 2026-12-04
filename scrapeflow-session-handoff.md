@@ -171,14 +171,28 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## 👉 READ FIRST next session: `docs/guides/llm-extraction-reliability.md`
+## Current state — session closed 2026-12-04: LLM extraction reliability experiments *(clock)*
 
-The owner's next focus is **making LLM extraction reliable** (and understanding the LLM deployment on Modal). At
-the end of 2026-12-01 they asked to have it written down and to be reminded to read it first — the explanation
-went over their head late in the day. **Start the session by walking through that note with the owner, in plain
-words, one section at a time (mentoring mode: explain, don't build).** Not part of the MCP group (Q).
+**Mentoring mode** (the owner is learning this area — explain, don't build unless told). Not part of group Q.
+The owner read `docs/guides/llm-extraction-reliability.md` themselves (no walkthrough wanted) and ran the
+experiments: pipeline `dep-bump-check` (`68b6610c-0d93-477e-b0c9-3057c0226daf`), v6 → v9, 10–12 runs each on
+karthik.co, scored by me through the MCP tools (`list_pipeline_runs`, `get_pipeline_result` block `extract`) against
+the live page. **Results, findings and deferred items: the note's §9** (`6f9fd4f`).
+- **Modal app** (`../scrapeflow-modal`, the owner's commit, pushed): `--override-generation-config '{"temperature":
+  0}'` — the server had been sampling at Qwen's 0.7. Every LLM call through that endpoint is now greedy.
+- Headlines: agreement ≠ correctness; the model reads key names, not descriptions (evidence for §5d); `maxLength`
+  cuts rather than shortens; an unsatisfiable schema passed ScrapeFlow's save check and vLLM silently; temperature 0
+  left only batch-dependent variation in free text.
+- **Next (the owner's call):** whether to build §5d (schema in the prompt) and §5c/§5f (validate the answer); a
+  harder eval set before any model comparison. Deferred, in §9 → *Later*: batch-dependent output (confirm with 5
+  sequential runs first), cold start (CUDA-graph sizes), L4 → A10G fallback, `presence_penalty`, Qwen3.5 comparison
+  as a second Modal app.
+- Learned: Modal held the L4 function "waiting to be scheduled" ~10 min on 2026-12-04 — the LLM worker's 180 s
+  warm-up gives up first (one v6 run failed `WarmupTimeout`). The hosted MCP server timed out connecting once at
+  session start and reconnected on the next tool search.
+- Still open from 2026-12-01: Q.9 (MCP screenshots), Q.8's SPA click-through (owner), the post-Phase 4 list.
 
-## Current state — session closed 2026-12-01: Group Q (MCP server) released and used *(clock)*
+## Previous state — session closed 2026-12-01: Group Q (MCP server) released and used *(clock)*
 
 **Session close (2026-12-01).** `main` = **`87cb318`** (Release Q); `develop` is ahead with docs only (`06f7d12`,
 `f13df5f`, `ec15e07` — nothing to release). Infra `776831b`. The owner's Claude Code has the hosted server
