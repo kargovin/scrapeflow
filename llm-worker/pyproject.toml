@@ -19,7 +19,7 @@ dependencies = [
     # Capped below the next major: errors.py matches these SDKs' exception class
     # names, and a rename falls through classify() to TERMINAL without an error.
     # Raise a cap by hand and re-check errors.py.
-    "anthropic>=2.14.0,<3",
+    "anthropic>=2.15.0,<3",
     "openai>=3.60.0,<4",
     "structlog>=26.1.0",
     "temporalio>=1.36.1",
