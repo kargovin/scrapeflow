@@ -5,7 +5,7 @@ requires-python = ">=3.12"
 # No ORM and no app code: this worker must not be able to reach the app database (ADR-015 §4).
 # asyncpg is the Postgres sink's client only, upper-bounded: postgres.py relies on its TLS handshake.
 dependencies = [
-    "temporalio>=1.36.1",
+    "temporalio>=1.37.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
     "cryptography>=50.0.2",
