@@ -24,7 +24,7 @@ dependencies = [
     "structlog>=26.1.0",
     "temporalio>=1.36.1",
     # Clean and Validate (worker/content.py).
-    "markdownify>=1.2.3",
+    "markdownify>=1.2.4",
     "beautifulsoup4>=4.15.0",
     "jsonschema>=4.26.0",
 ]
