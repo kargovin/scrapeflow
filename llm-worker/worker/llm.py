@@ -220,8 +220,11 @@ async def _call_openai_compatible(
     model: str,
     content: str,
     output_schema: dict[str, Any],
+    temperature: float | None = None,
 ) -> dict[str, Any]:
     client = _openai_client(api_key, base_url)
+    # Omitted, not null: OpenAI's reasoning models refuse any value but their default.
+    sampling = {} if temperature is None else {"temperature": temperature}
     try:
         response = await client.chat.completions.create(
             model=model,
@@ -231,6 +234,7 @@ async def _call_openai_compatible(
                 "json_schema": {"name": "extraction", "schema": output_schema},
             },
             max_tokens=settings.llm_max_output_tokens,
+            **sampling,
         )
     except (openai.APIStatusError, openai.APIConnectionError) as exc:
         if base_url and (refused := _refusal(exc, httpx.URL(base_url).netloc.decode())):
@@ -261,12 +265,15 @@ async def call_llm(
     model: str,
     content: str,
     output_schema: dict[str, Any],
+    temperature: float | None = None,
 ) -> dict[str, Any]:
     """
     Decrypt the LLM API key, truncate content if needed, dispatch to the
     correct provider, and return the structured JSON result.
 
     provider: "anthropic" | "openai_compatible"
+    temperature: OpenAI-compatible only. Current Anthropic models answer 400 to any sampling
+    parameter, so it is never sent there.
     """
     api_key = _decrypt_key(encrypted_api_key)
 
@@ -289,5 +296,7 @@ async def call_llm(
         await ensure_ready(base_url, api_key)
 
     return await _within_deadline(
-        _call_openai_compatible(api_key, base_url, model, content, output_schema)
+        _call_openai_compatible(
+            api_key, base_url, model, content, output_schema, temperature
+        )
     )

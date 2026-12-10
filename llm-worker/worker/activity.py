@@ -82,6 +82,7 @@ class LLMActivities:
                 model=job.model,
                 content=content,
                 output_schema=job.output_schema,
+                temperature=job.temperature,
             )
 
             stage = "upload"

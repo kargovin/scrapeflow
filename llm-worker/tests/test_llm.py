@@ -390,6 +390,67 @@ async def test_both_providers_send_the_extraction_instruction_in_one_user_turn()
         assert message["content"].endswith("<p>page</p>")
 
 
+@pytest.mark.parametrize("temperature", [0.0, 0.7])
+async def test_openai_compatible_sends_the_temperature(temperature):
+    client = _openai_mock()
+    with patch("worker.llm.AsyncOpenAI", return_value=client):
+        await _call_openai_compatible(
+            "sk-test", None, "m", "page", {"type": "object"}, temperature
+        )
+
+    assert client.chat.completions.create.call_args.kwargs["temperature"] == temperature
+
+
+async def test_openai_compatible_omits_a_temperature_of_none():
+    client = _openai_mock()
+    with patch("worker.llm.AsyncOpenAI", return_value=client):
+        await _call_openai_compatible("sk-test", None, "m", "page", {"type": "object"})
+
+    assert "temperature" not in client.chat.completions.create.call_args.kwargs
+
+
+async def test_call_llm_never_sends_a_temperature_to_anthropic():
+    key = Fernet.generate_key()
+    encrypted = Fernet(key).encrypt(b"api-key").decode()
+    client = _anthropic_mock()
+    with (
+        patch.object(settings, "llm_key_encryption_key", key.decode()),
+        patch("worker.llm.anthropic.AsyncAnthropic", return_value=client),
+    ):
+        await call_llm(
+            encrypted_api_key=encrypted,
+            provider="anthropic",
+            base_url=None,
+            model="claude-sonnet-5-5",
+            content="page",
+            output_schema={"type": "object"},
+            temperature=0.0,
+        )
+
+    assert "temperature" not in client.messages.create.call_args.kwargs
+
+
+async def test_call_llm_passes_the_temperature_to_openai_compatible():
+    key = Fernet.generate_key()
+    encrypted = Fernet(key).encrypt(b"api-key").decode()
+    with (
+        patch.object(settings, "llm_key_encryption_key", key.decode()),
+        patch("worker.llm._call_openai_compatible", new_callable=AsyncMock) as call,
+    ):
+        call.return_value = {}
+        await call_llm(
+            encrypted_api_key=encrypted,
+            provider="openai_compatible",
+            base_url=None,
+            model="m",
+            content="page",
+            output_schema={"type": "object"},
+            temperature=0.0,
+        )
+
+    assert call.await_args.args[5] == 0.0
+
+
 async def test_both_providers_show_the_schema_with_its_descriptions_before_the_page():
     schema = {
         "type": "object",

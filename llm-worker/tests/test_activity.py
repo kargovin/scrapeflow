@@ -124,6 +124,22 @@ async def test_passes_the_input_to_call_llm():
     assert kwargs["encrypted_api_key"] == "gAAAAAB_placeholder"
     assert kwargs["output_schema"] == {"type": "object"}
     assert kwargs["content"] == "<html>Alice $9.99</html>"
+    assert kwargs["temperature"] is None
+
+
+async def test_passes_the_temperature_to_call_llm():
+    env, _ = _env()
+    with patch("worker.activity.fetch_content", new_callable=AsyncMock), patch(
+        "worker.activity.call_llm", new_callable=AsyncMock, return_value=_RESULT
+    ) as call, patch(
+        "worker.activity.upload", new_callable=AsyncMock, return_value=_RAW
+    ):
+        await env.run(
+            LLMActivities(AsyncMock()).llm_extract,
+            _input(provider="openai_compatible", base_url=_BASE, temperature=0.0),
+        )
+
+    assert call.await_args.kwargs["temperature"] == 0.0
 
 
 # ---------------------------------------------------------------------------

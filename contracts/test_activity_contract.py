@@ -114,6 +114,7 @@ LLM_INPUTS = {
         base_url="https://llm.example.com/v1",
         model="qwen2.5-7b-instruct",
         output_schema={"type": "object", "properties": {"title": {"type": "string"}}},
+        temperature=0.0,
     ),
 }
 

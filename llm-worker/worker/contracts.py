@@ -20,6 +20,7 @@ class LLMInput(BaseModel):
     base_url: str | None = None
     model: str
     output_schema: dict[str, Any]
+    temperature: float | None = None
 
 
 class StoredObject(BaseModel):

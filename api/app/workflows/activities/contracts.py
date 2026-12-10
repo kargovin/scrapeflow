@@ -73,6 +73,8 @@ class LLMInput(BaseModel):
     base_url: str | None = None
     model: str
     output_schema: dict[str, Any]
+    # OpenAI-compatible only; None = not sent. Never sent to Anthropic: current models refuse it.
+    temperature: float | None = None
 
 
 class LLMOutput(BaseModel):
