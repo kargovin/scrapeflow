@@ -164,14 +164,28 @@ decoding it is the only check.
 Put the schema (with each field's `description`) into the prompt as well as `response_format`. Then the model
 knows what each field means *before* it starts, instead of only being steered while writing.
 
+> ✅ **Built 2026-12-10 (`87f7056`, local, unreleased).** The prompt is the instruction, then `Schema:` and the
+> schema as indented JSON (key order kept, non-ASCII unescaped), then `Page:` and the page — on both providers and
+> both lanes (jobs too). Not yet measured: re-run v9 against it once released.
+
 ### e. Greedy decoding (needs code — the LLM worker + the LLM block's config)
 
 Send `temperature: 0` for extraction (an option on the LLM block, default 0).
+
+> ✅ **Built 2026-12-10 (`09c5bfa` worker + contract, `322ccee` block config; local, unreleased).** `llm_extract` config gains
+> `temperature` (0–2, **default 0**, owner's call: a block saved without it runs at 0); `null` = not sent. Sent
+> to OpenAI-compatible endpoints only: current Claude models answer 400 to any sampling parameter, so the Anthropic
+> path never sends it. ⚠️ OpenAI's hosted reasoning models refuse any temperature but their own — a pipeline on
+> one fails with a 400 until its author sets `temperature: null`. Jobs' `llm_config` has no temperature (my call):
+> they send none, as before. Found on the way: **BUG-038** (the Anthropic path's forced tool call).
 
 ### f. Validate inside the worker (needs code)
 
 The worker returns `json.loads(...)` of the answer without checking it against the schema. The engine comparison
 (`competitor-research.md` §crw, §A: "LLM prompt unfenced + output unvalidated") already lists this.
+
+> ⛔ **Not to be built — owner's call 2026-12-10.** 5b and 5c (pipeline changes, no code) are the owner's to try
+> another day.
 
 ## 6. How to tell whether it got better — measure
 
@@ -206,7 +220,8 @@ You said you haven't thought much about how the model is deployed. Questions wor
 ~~1. Re-run the experiment with the schema in 5a — no code change — and see how stable it is.~~
 ~~2. Measure it as in section 6.~~ Done 2026-12-01 → 12-04: section 9.
 
-3. Decide whether 5d–5f (the worker changes) are worth building. Section 9's evidence points at **5d** (the model
+3. ~~Decide whether 5d–5f (the worker changes) are worth building.~~ Decided 2026-12-10: 5d and 5e built, 5f
+   not. Next: re-run v9 after the release, to see what 5d changes. Section 9's evidence points at **5d** (the model
    reads key names, not descriptions) and **5c/5f** (an impossible schema went through unnoticed).
 4. Before any model comparison: a harder eval set (3–5 pages — a messy one, a long one, one where fields are absent
    and should be `null`). karthik.co is now answered correctly, so it cannot tell a better model apart.

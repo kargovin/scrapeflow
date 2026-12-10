@@ -2696,6 +2696,27 @@ throwaway user. All 5 of its tests fail on the code before `7736079`.
 
 ---
 
+## BUG-038 — The Anthropic path forces a tool call, which the newest Claude models refuse
+
+**Severity:** High for an `anthropic` LLM key naming Claude Opus 5.5, Sonnet 5.5 or Fable 5.1/5.2 (every extraction
+fails); none for other models or for OpenAI-compatible keys.
+**Discovered:** 2026-12-10, while building reliability §5e (temperature): Anthropic's API reference, not a live call.
+**Status:** 🔴 **Open** — not reproduced (no Anthropic key used); not built.
+
+`_call_anthropic` (`llm-worker/worker/llm.py`) gets JSON back by forcing a tool call:
+`tool_choice={"type": "tool", "name": "extract"}`. Claude Opus 5.5, Sonnet 5.5 and Fable 5.1/5.2 answer a forced
+`tool_choice` (`tool` or `any`) with a 400 (`tool_choice: type "tool" and "any" are not supported for this model.`).
+The worker classifies a 400 as terminal, so the block fails on the first attempt. Older models (Opus 5, Sonnet 5,
+Haiku 5.5, the 4.x family) still accept it.
+
+**Fix (proposed):** ask for the schema through structured outputs (`output_config: {format: {type: "json_schema",
+schema: …}}`) instead of a forced tool, and read the answer from the text block. Check first which models and which
+`anthropic` SDK version support it, and that schemas users have saved are accepted by it (structured outputs support
+a subset of JSON Schema). Related: current Claude models refuse `temperature` and the other sampling parameters, so
+the Anthropic path never sends them (§5e, `09c5bfa`).
+
+---
+
 ## BUG-006 addendum (2026-09-04) — the coverage gap produced a concrete outage
 
 Filed against BUG-006 rather than separately: this is not a new bug, it is the first realised

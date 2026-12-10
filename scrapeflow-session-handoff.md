@@ -171,7 +171,27 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — session closed 2026-12-10: k3s certificates renewed, Flux alert noise filtered *(clock)*
+## Current state — 2026-12-10: LLM reliability §5d + §5e (worker half) built, unreleased *(clock)*
+
+Owner's calls: build 5d and 5e's worker half; **5f not to be built**; 5b/5c (Clean, Validate on the pipeline) are
+the owner's, another day. Commits on `develop`, in order:
+1. `87f7056` — the extraction prompt shows the output schema (indented JSON, key order kept) between the instruction
+   and the page; both providers, both lanes.
+2. `09c5bfa` — `LLMInput.temperature` (optional, both twins + contract fixture); the worker sends it to
+   OpenAI-compatible endpoints only, omits it when `None`, never sends it to Anthropic (current Claude models 400).
+3. `022f8bd` — unrelated test fix: the monthly-skip test expected this year's reset date, which fails in December.
+4. `322ccee` — `llm_extract` config `temperature` (0–2, **default 0 — owner's call**, `null` = not sent); the
+   workflow passes it. Saved pipelines and pinned monitor versions run at 0. Jobs' `llm_config` gets none (my call).
+
+Suites: llm-worker 293, contracts 261 (+33 skipped), API 1627 — all green; replay test included.
+- **Release (owner's):** api + llm-worker images, no migration, no infra. Order does not matter: an old worker
+  ignores the extra field, a new worker defaults it to `None`. ⚠️ A pipeline on a hosted OpenAI reasoning model
+  starts failing with a 400 until its block sets `temperature: null`.
+- **After release:** re-run v9 (`dep-bump-check`) to measure 5d (`docs/guides/llm-extraction-reliability.md` §8).
+- **BUG-038 filed (open, not reproduced):** `_call_anthropic` forces `tool_choice`, which Claude Opus 5.5, Sonnet 5.5
+  and Fable 5.1/5.2 refuse with a 400 — every extraction on those models fails. Proposed fix: structured outputs.
+
+## Previous state — session closed 2026-12-10: k3s certificates renewed, Flux alert noise filtered *(clock)*
 
 Ops only, no app code. Infra `dee053c`, `1bef4fb` (pushed on the owner's word; applied and verified live).
 - **k3s leaf certificates expired 2026-12-10 08:36 UTC** (one year after install; k3s renews them only when it
