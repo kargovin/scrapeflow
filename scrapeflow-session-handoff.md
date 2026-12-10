@@ -171,7 +171,24 @@ docker compose exec api uv run alembic check      # only the dedup false positiv
 
 ---
 
-## Current state — session closed 2026-12-04: LLM extraction reliability experiments *(clock)*
+## Current state — session closed 2026-12-10: k3s certificates renewed, Flux alert noise filtered *(clock)*
+
+Ops only, no app code. Infra `dee053c`, `1bef4fb` (pushed on the owner's word; applied and verified live).
+- **k3s leaf certificates expired 2026-12-10 08:36 UTC** (one year after install; k3s renews them only when it
+  starts within 90 days of expiry, and the node had not restarted). `scrapeflow-flux` flapped and `kubectl` asked
+  for credentials. The owner ran `sudo systemctl restart k3s` on the node; new expiry **2027-12-10 09:52 UTC**
+  (CAs run to 2035). Runbook: infra README → *k3s certificates (yearly)* (`dee053c`). **Restart k3s between
+  September and early December 2027**, then refresh `~/.kube/config`.
+- **Emails after the restart were a different cause:** Docker Hub's token endpoint answered image scans with `500`
+  a few times (09:xx, 11:00, 11:48 UTC); each blip pinged `/fail`, and the next Kustomization success ~10 min later
+  pinged up — two emails per blip. `1bef4fb` adds an `exclusionList` to the `flux-errors` Alert
+  (`^scan failed: .*unexpected status code 5[0-9][0-9]`); other scan failures (401/404/429/DNS) still alert. Trade-off:
+  a long Docker Hub outage no longer alerts (a release would fail to roll out instead).
+- The `%!A(MISSING)` in those events is Flux formatting the encoded URL (`%3A`, `%2F`) as a Printf format string —
+  cosmetic; the request itself was correct.
+- Still open: everything in the 2026-12-04 state below.
+
+## Previous state — session closed 2026-12-04: LLM extraction reliability experiments *(clock)*
 
 **Mentoring mode** (the owner is learning this area — explain, don't build unless told). Not part of group Q.
 The owner read `docs/guides/llm-extraction-reliability.md` themselves (no walkthrough wanted) and ran the
@@ -2994,6 +3011,7 @@ ADR-009's review log; this table is only *what a session produced*.
 
 | Date | Session produced | Commits |
 |---|---|---|
+| 2026-12-10 *(clock)* | **Ops: k3s leaf certificates expired (08:36 UTC) → owner restarted k3s, new expiry 2027-12-10; runbook added. Post-restart alert emails traced to Docker Hub 5xx on image scans → excluded from the `flux-errors` Alert.** | infra `dee053c`, `1bef4fb` |
 | 2026-11-30 *(clock)* | **🚀 Dependabot majors (anthropic 2, mcp 2, monaco 0.58, React 19 + TS 7), 🚀 remaining minors (openai 3.60, temporalio 1.37, Go SDK 1.52) + Clerk `signInFallbackRedirectUrl`, 🚀 every pyproject floor aligned to its lock (74).** BUG-036 found and fixed (MCP logs on the stdio channel). A Flux health-check false alarm traced to one 5-min `tofu init`; infra timeout 5m → 15m. Zero open Dependabot PRs. | `33461b7` `84f7ce5` `0656211` `394c1be` `9b361ea` `24f1dc0` `8af4eeb` `9268e40` `496fb92` `1df6b6c` `54cd911` `7723c10` `d54ed67` `cae0545`; infra `841be82` |
 | 2026-11-29 → 11-30 *(clock)* | **🚀 Postgres backups, 🚀 email alerts, 🚀 Dependabot minor bumps; bug list closed out.** Backups: `backup/` image (pg_dump → age → rclone, Temporal before app) + nightly CronJob to R2; the bucket, lifecycle and bucket-scoped tokens became OpenTofu via tofu-controller at the owner's ask (GitOps, not manual); first backup + restore drill passed. Alerts: Healthchecks dead man's switch on the backup + Flux failure alerts, by email, as OpenTofu; email test landed. BUG-018 closed; BUG-006/013/021 shown as released; stale §4 rows fixed; GitHub sign-in confirmed done; engine comparison re-checked, five gaps deferred past Phase 4 (memory); cluster metrics → §4 future. 21 minor Dependabot PRs released (`c134d79`), majors next session | app `aca3352` … `abb4ea4`; infra `19e68bb`, `d809643`, `635a90f`, `74e0da1`, `bae87a5`, `c8f5112`, `277cc1d` |
 | 2026-11-21 *(clock, twenty-third)* | **🔧 M.1–M.14 built (one builder subagent per task, me orchestrating), 🧪 M.12 compose gate 66/66, 🚀 Release M RELEASED — Group M closed.** Destinations, the isolated delivery worker, bucket sink + undo, email sending, destination test, sinks + rollback in `PipelineWorkflow`, monitor notices to a destination, reads + SPA; infra steps 1/3/4 (M.13 = the scrape workers' NetworkPolicy). Owner ran the runbook; NetworkPolicy gate passed; MinIO `console` user removed | `8f69d11` … `d36a114` (in order in *Build state before the release*), release record |
