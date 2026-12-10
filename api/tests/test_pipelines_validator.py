@@ -187,11 +187,33 @@ def test_playwright_scrape_with_actions_accepted():
         ({"llm_key_id": "x", "model": "m", "output_schema": SCHEMA}, "config.llm_key_id"),
         ({"llm_key_id": KEY_ID, "model": "", "output_schema": SCHEMA}, "config.model"),
         ({"llm_key_id": KEY_ID, "model": "m", "output_schema": {"type": "array"}}, '"object"'),
+        (
+            {"llm_key_id": KEY_ID, "model": "m", "output_schema": SCHEMA, "temperature": -0.1},
+            "config.temperature",
+        ),
+        (
+            {"llm_key_id": KEY_ID, "model": "m", "output_schema": SCHEMA, "temperature": 2.1},
+            "config.temperature",
+        ),
     ],
 )
 def test_invalid_llm_config_rejected(config, expected):
     block = {"id": "extract", "type": "llm_extract", "input": "fetch", "config": config}
     assert expected in one_problem(pipeline(scrape(), block))
+
+
+@pytest.mark.parametrize(
+    ("given", "stored"), [({}, 0.0), ({"temperature": None}, None), ({"temperature": 0.7}, 0.7)]
+)
+def test_llm_temperature_defaults_to_zero_and_null_is_kept(given, stored):
+    block = {
+        "id": "extract",
+        "type": "llm_extract",
+        "input": "fetch",
+        "config": {"llm_key_id": KEY_ID, "model": "m", "output_schema": SCHEMA, **given},
+    }
+    definition = validate(pipeline(scrape(), block)).definition
+    assert definition["blocks"][1]["config"]["temperature"] == stored
 
 
 def test_invalid_webhook_url_rejected():

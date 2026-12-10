@@ -592,6 +592,7 @@ async def test_blocks_run_in_order_and_every_step_is_mirrored_and_charged():
         SCRAPE_PATH,
         "ciphertext",
     )
+    assert llm.temperature == 0.0  # the definition names none: the block's default
     assert h.calls == [
         MirrorBlockInput(run_id="r1", block_id="fetch", status="running"),
         RecordStorageInput(

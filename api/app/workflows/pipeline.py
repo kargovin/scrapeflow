@@ -1566,6 +1566,7 @@ class PipelineWorkflow:
                     base_url=key.base_url,
                     model=config.model,
                     output_schema=config.output_schema,
+                    temperature=config.temperature,
                 ),
                 task_queue=LLM_QUEUE,
                 result_type=LLMOutput,

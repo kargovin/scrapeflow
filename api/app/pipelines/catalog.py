@@ -238,6 +238,9 @@ class LLMExtractConfigV1(_Config):
     llm_key_id: uuid.UUID
     model: str = Field(min_length=1, max_length=200)
     output_schema: dict[str, Any]
+    # OpenAI-compatible keys only: Anthropic models refuse it, so it is never sent there.
+    # null = not sent (OpenAI's reasoning models refuse any value but their own).
+    temperature: float | None = Field(default=0.0, ge=0, le=2)
 
     @field_validator("output_schema")
     @classmethod
