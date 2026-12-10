@@ -390,6 +390,34 @@ async def test_both_providers_send_the_extraction_instruction_in_one_user_turn()
         assert message["content"].endswith("<p>page</p>")
 
 
+async def test_both_providers_show_the_schema_with_its_descriptions_before_the_page():
+    schema = {
+        "type": "object",
+        "required": ["end", "company"],
+        "properties": {
+            "end": {"type": ["string", "null"], "description": "null = présent"},
+            "company": {"type": "string"},
+        },
+    }
+    openai_client, anthropic_client = _openai_mock(), _anthropic_mock()
+    with (
+        patch("worker.llm.AsyncOpenAI", return_value=openai_client),
+        patch("worker.llm.anthropic.AsyncAnthropic", return_value=anthropic_client),
+    ):
+        await _call_openai_compatible("sk-test", None, "m", "<p>page</p>", schema)
+        await _call_anthropic("sk-ant-test", "m", "<p>page</p>", schema)
+
+    for kwargs in (
+        openai_client.chat.completions.create.call_args.kwargs,
+        anthropic_client.messages.create.call_args.kwargs,
+    ):
+        content = kwargs["messages"][0]["content"]
+        shown = content[content.index("Schema:") : content.index("Page:")]
+        assert json.loads(shown.removeprefix("Schema:")) == schema
+        assert "null = présent" in shown  # not escaped to \u00e9
+        assert shown.index('"end"') < shown.index('"company"')
+
+
 async def test_an_answer_cut_off_by_the_cap_is_named_not_a_json_error():
     # The runaway's shape: whitespace until the cap, so the JSON never closes.
     client = _openai_mock(content='{"title": "x"' + " " * 50, finish_reason="length")

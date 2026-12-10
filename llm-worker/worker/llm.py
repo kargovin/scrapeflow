@@ -32,14 +32,18 @@ _warm_until: dict[str, float] = {}
 # max_tokens. In the user turn, not a system message: some self-hosted chat templates reject a
 # system role.
 EXTRACTION_INSTRUCTION = (
-    "Extract the requested data from the page and return only a JSON object matching the schema. "
+    "Extract the requested data from the page and return only a JSON object matching the schema "
+    "below; each field's description says what belongs in it. "
     "Use only information present in the page. Keep each value as concise as the data allows; "
     "do not add commentary, explanations or repetition."
 )
 
 
-def _prompt(content: str) -> str:
-    return f"{EXTRACTION_INSTRUCTION}\n\nPage:\n\n{content}"
+# vLLM's response_format constrains decoding without showing the model the schema: field
+# descriptions reach it only through the prompt (llm-extraction-reliability.md §9). Key order kept.
+def _prompt(content: str, output_schema: dict[str, Any]) -> str:
+    schema = json.dumps(output_schema, indent=2, ensure_ascii=False)
+    return f"{EXTRACTION_INSTRUCTION}\n\nSchema:\n\n{schema}\n\nPage:\n\n{content}"
 
 
 def _decrypt_key(encrypted_api_key: str) -> str:
@@ -200,7 +204,7 @@ async def _call_anthropic(
         max_tokens=settings.llm_max_output_tokens,
         tools=[{"name": "extract", "input_schema": output_schema}],
         tool_choice={"type": "tool", "name": "extract"},
-        messages=[{"role": "user", "content": _prompt(content)}],
+        messages=[{"role": "user", "content": _prompt(content, output_schema)}],
     )
     if response.stop_reason == "max_tokens":
         raise LLMOutputTruncated(
@@ -221,7 +225,7 @@ async def _call_openai_compatible(
     try:
         response = await client.chat.completions.create(
             model=model,
-            messages=[{"role": "user", "content": _prompt(content)}],
+            messages=[{"role": "user", "content": _prompt(content, output_schema)}],
             response_format={
                 "type": "json_schema",
                 "json_schema": {"name": "extraction", "schema": output_schema},
