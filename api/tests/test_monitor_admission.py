@@ -10,6 +10,7 @@ from sqlalchemy import func, select, update
 
 from app.core.db import AsyncSessionLocal
 from app.core.monitors import allowance_seconds
+from app.core.quota import _first_of_next_month
 from app.models.llm_keys import UserLLMKey
 from app.models.monitor import Monitor, MonitorEvent
 from app.models.pipeline import Pipeline, PipelineRun, PipelineRunBlock, PipelineVersion
@@ -538,7 +539,8 @@ async def test_monthly_runs_used_up_is_a_skip_with_no_run_and_no_unit(db_user):
     assert await _units(db_user.id) == units and await _runs(monitor) == []
     [event] = await _events(monitor)
     assert (event.kind, event.count) == ("skipped_monthly_runs", 2)
-    assert event.detail["resets_at"].startswith(f"{datetime.now(UTC).year}")
+    next_month = _first_of_next_month(datetime.now(UTC)).isoformat()[:7]  # December → next year
+    assert event.detail["resets_at"].startswith(next_month)
 
 
 async def test_storage_full_is_a_failed_check_that_alerts_and_counts(db_user):
