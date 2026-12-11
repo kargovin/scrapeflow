@@ -15,7 +15,7 @@ dependencies = [
     "pydantic-settings>=2.16.3",
     "markdownify>=1.2.3",
     "beautifulsoup4>=4.15.0",
-    "cryptography>=50.0.2",
+    "cryptography>=51.0.1",
     "httpx>=0.28.1",
     "structlog>=26.1.0",
     # content_hash on the Temporal path; same algorithm and format as the API and Go.
