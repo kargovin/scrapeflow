@@ -8,7 +8,7 @@ dependencies = [
     # server.py validates tool arguments itself (2.x no longer does).
     "jsonschema>=4.26.0",
     "httpx>=0.28.1",
-    "pydantic-settings>=2.16.3",
+    "pydantic-settings>=2.16.4",
     "structlog>=26.1.0",
     # The hosted (streamable HTTP) server; both also arrive through mcp.
     "starlette>=1.10.0",
